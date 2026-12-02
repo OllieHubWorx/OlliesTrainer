@@ -1,0 +1,122 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as L from '../js/logic.js';
+import { EXERCISES, DEFAULT_PROGRAMME, RESET_ORDER } from '../js/data.js';
+
+// All data in this file is invented test data, not real workouts.
+const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
+const settings = { restCompound: 120, restIsolation: 75, increments: { barbell: 2.5, dumbbell: 1, machine: 2.5, cable: 2.5 } };
+const fresh = () => ({ programme: { sessions: structuredClone(DEFAULT_PROGRAMME), anchor: null }, workouts: [], exercises: {}, active: null, settings });
+const wk = (date, sessionId, items, kind = 'programme') => ({ id: date + sessionId, kind, sessionId, date, finishedAt: date + 'T18:00:00.000Z', items });
+const sets = (w, ...reps) => reps.map(r => ({ w, reps: r, done: true }));
+
+test('local date uses Europe/London across daylight saving', () => {
+  assert.equal(L.localDate(new Date('2026-12-02T23:30:00Z')), '2026-12-02');
+  assert.equal(L.localDate(new Date('2027-06-30T23:30:00Z')), '2027-07-01'); // BST is UTC+1
+  assert.equal(L.localDate(new Date('2027-03-28T00:30:00Z')), '2027-03-28');
+  assert.equal(L.addDays('2027-03-27', 2), '2027-03-29');
+  assert.equal(L.diffDays('2027-10-30', '2027-11-01'), 2);
+});
+
+test('rolling position must be confirmed, then follows history', () => {
+  const s = fresh();
+  assert.equal(L.nextSessionIndex(s), null);
+  assert.equal(L.recommend(s, '2026-12-02').type, 'confirm');
+  s.programme.anchor = { index: 2, at: '2026-12-01T09:00:00.000Z' };
+  assert.equal(L.nextSessionIndex(s), 2);
+  s.workouts.push(wk('2026-12-02', 's3', [{ exId: 'ham-curl', sets: sets(20, 12, 12, 12) }]));
+  assert.equal(L.nextSessionIndex(s), 3);
+  s.workouts.push(wk('2026-12-03', 's6', [{ exId: 'ham-curl', sets: sets(20, 12) }]));
+  assert.equal(L.nextSessionIndex(s), 0, 'wraps after session 6');
+});
+
+test('reset session never advances the rolling cycle', () => {
+  const s = fresh();
+  s.programme.anchor = { index: 1, at: '2026-12-01T09:00:00.000Z' };
+  s.workouts.push(wk('2026-12-02', 'reset', [{ exId: 'bw-squat', sets: sets(null, 15) }], 'reset'));
+  assert.equal(L.nextSessionIndex(s), 1);
+});
+
+test('changing position later overrides older history', () => {
+  const s = fresh();
+  s.workouts.push(wk('2026-12-02', 's1', [{ exId: 'bench', sets: sets(60, 10) }]));
+  s.programme.anchor = { index: 4, at: '2026-12-03T09:00:00.000Z' };
+  assert.equal(L.nextSessionIndex(s), 4);
+});
+
+test('recovery is recommended after five consecutive lifting days', () => {
+  const s = fresh(); s.programme.anchor = { index: 0, at: '2026-11-01T00:00:00.000Z' };
+  ['s1', 's2', 's3', 's4', 's5'].forEach((id, i) => s.workouts.push(wk(L.addDays('2026-12-01', i), id, [{ exId: 'bench', sets: sets(60, 8) }])));
+  assert.equal(L.consecutiveLiftDays(s, '2026-12-06'), 5);
+  assert.equal(L.recommend(s, '2026-12-06').type, 'recovery');
+  assert.equal(L.recommend(s, '2026-12-05').type, 'done');
+  s.workouts.pop();
+  assert.equal(L.recommend(s, '2026-12-05').type, 'session');
+});
+
+test('time away offers a reset, then a comeback by default', () => {
+  const s = fresh(); s.programme.anchor = { index: 0, at: '2026-11-01T00:00:00.000Z' };
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 8) }]));
+  assert.equal(L.recommend(s, '2026-12-02').offerReset, undefined);
+  assert.equal(L.recommend(s, '2026-12-04').offerReset, true);
+  assert.equal(L.recommend(s, '2026-12-06').type, 'comeback');
+});
+
+test('a workout with no completed sets does not count', () => {
+  const s = fresh(); s.programme.anchor = { index: 0, at: '2026-11-01T00:00:00.000Z' };
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: [{ w: 60, reps: 8, done: false }] }]));
+  assert.equal(L.nextSessionIndex(s), 0);
+  assert.equal(L.liftDates(s).size, 0);
+});
+
+test('spec example: 60 kg for 10, then 70 kg, does not keep 10 reps', () => {
+  const r = L.repsForWeight(60, 10, 70);
+  assert.ok(r < 10 && r >= 1);
+  assert.equal(r, 4);
+  assert.equal(L.repsForWeight(60, 10, 62.5), 8);
+  assert.equal(L.repsForWeight(60, 10, 60), 10);
+});
+
+test('progression adds reps before weight, then the smallest step', () => {
+  const s = fresh(), plan = { reps: [8, 10] };
+  assert.equal(L.suggest(s, EX.bench, plan, settings).weight, null);
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 9, 8, 8) }]));
+  assert.deepEqual((({ weight, reps }) => ({ weight, reps }))(L.suggest(s, EX.bench, plan, settings)), { weight: 60, reps: 9 });
+  s.workouts.push(wk('2026-12-07', 's1', [{ exId: 'bench', sets: sets(60, 10, 10, 10) }]));
+  const up = L.suggest(s, EX.bench, plan, settings);
+  assert.equal(up.weight, 62.5); assert.equal(up.reps, 8);
+});
+
+test('progression pauses after reported discomfort or while testing', () => {
+  const s = fresh(), plan = { reps: [8, 10] };
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 10, 10, 10), discomfort: { area: 'Shoulder' } }]));
+  assert.equal(L.suggest(s, EX.bench, plan, settings).weight, 60);
+  const t = fresh(); t.exercises.bench = { tolerance: 'Currently testing' };
+  t.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 10, 10, 10) }]));
+  assert.equal(L.suggest(t, EX.bench, plan, settings).weight, 60);
+});
+
+test('reference weight is used when there is no history', () => {
+  const s = fresh(); s.exercises.bench = { reference: 60 };
+  assert.equal(L.suggest(s, EX.bench, { reps: [8, 10] }, settings).weight, 60);
+});
+
+test('reset session is light, familiar and skips paused exercises', () => {
+  const s = fresh();
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 10) }, { exId: 'ham-curl', sets: sets(30, 12) }, { exId: 'sa-pulldown', sets: sets(20, 10) }]));
+  s.exercises['sa-pulldown'] = { tolerance: 'Temporarily paused' };
+  const w = L.buildReset(s, RESET_ORDER, EX, settings);
+  assert.equal(w.kind, 'reset');
+  assert.deepEqual(w.items.map(i => i.exId), ['bw-squat', 'bench', 'ham-curl']);
+  assert.equal(w.items[1].sets[0].w, 32.5);
+});
+
+test('build workout prefills sets and month grid starts on Monday', () => {
+  const s = fresh();
+  const w = L.buildWorkout(s, s.programme.sessions[0], EX, settings);
+  assert.equal(w.items.length, 3); assert.equal(w.items[0].sets.length, 3); assert.equal(w.items[2].sets.length, 2);
+  const g = L.monthGrid(2026, 12); // 1 December 2026 is a Tuesday
+  assert.equal(g[0], null); assert.equal(g[1], '2026-12-01'); assert.equal(g.length % 7, 0);
+  const st = L.sessionStats(s.programme.sessions[0], EX, settings);
+  assert.ok(st.minutes >= 20 && st.minutes <= 45);
+});

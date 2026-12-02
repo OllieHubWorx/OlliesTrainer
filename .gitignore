@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+private/
+*private profile*.json
+*backup*.json
