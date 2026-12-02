@@ -2,7 +2,7 @@
 
 ## Brand
 - The approved logo is used as supplied. Do not redraw it, add a tagline, or make a monogram.
-- `icons/logo-full.png`: full approved artwork, used on the loading screen.
+- `icons/logo-full.webp`: full approved artwork, used on the loading screen.
 - `icons/wordmark.png`: the wordmark lifted from the artwork on a transparent background, used in the header.
 - App icons place the wordmark on plain black with no outline, because iOS and Android add their own rounded mask. This avoids a double border. Maskable icons keep the wordmark inside the central safe zone.
 - Handwritten lettering is for the brand only. The interface uses the system font.
@@ -31,3 +31,9 @@ Lime on carbon and carbon on lime both pass WCAG AA for text.
 - 381px to 599px: the standard single column iPhone layout.
 - 600px and wider (iPhone Duo inner display, about 670px upright and 870px on its side, iPad, Mac): 2 equal columns with a 44px gap, so a centre fold falls in the gap and not through content.
 - Breakpoints are based on width only, so the layout follows the device as it folds, unfolds or rotates.
+
+## Charts and the body figure
+- Charts are single series lines: 2px line, 8px markers, a recessive grid, no legend because the title names the series. Tap a point for its value. Every chart has a table view.
+- Sequential colour only: muscle heat uses one green at rising strength, grey for none. Text never uses the series colour.
+- The body figure is an original design made from simple shapes. It is not copied from any app.
+- Status on the body map uses colour plus a label in the legend and in each spot's name.

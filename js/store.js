@@ -15,19 +15,39 @@ export function blank() {
     programme: { sessions: clone(DEFAULT_PROGRAMME), anchor: null },
     exercises: {},   // per exercise personal settings: tolerance, cues, reference, videoUrl, videoSource, videoChecked
     workouts: [], active: null,
-    activities: [], weights: [], notes: [],
+    activities: [], weights: [], notes: [], measurements: [],
+    checkins: { weekly: [], monthlySkipped: [], eveningSkipped: null },
+    rehab: [], rehabLog: [], priorities: {},
     body: [], guidance: [],
-    settings: { restCompound: 120, restIsolation: 75, autoRest: true, checkin: true, increments: { barbell: 2.5, dumbbell: 1, machine: 2.5, cable: 2.5 } },
+    settings: { restCompound: 120, restIsolation: 75, autoRest: true, checkin: true, restSound: true, theme: 'dark',
+      prompts: { nextDay: true, weekly: true, monthly: true, lighter: true, evening: true, rehab: true }, increments: { barbell: 2.5, dumbbell: 1, machine: 2.5, cable: 2.5 } },
     audit: [], undo: null
   };
 }
 
+const num = (v, d, lo, hi) => { v = +v; return Number.isFinite(v) && v >= lo && v <= hi ? v : d; };
+const safeUrl = u => /^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? u : '';
+
+// Fills in anything missing from older saves and cleans values that are put straight into the page.
 export function migrate(s) {
-  const b = blank();
-  const out = { ...b, ...s, settings: { ...b.settings, ...(s.settings || {}), increments: { ...b.settings.increments, ...(s.settings?.increments || {}) } } };
+  const b = blank(), st = s.settings || {};
+  const out = { ...b, ...s, checkins: { ...b.checkins, ...(s.checkins || {}) },
+    settings: { ...b.settings, ...st, increments: { ...b.settings.increments, ...(st.increments || {}) }, prompts: { ...b.settings.prompts, ...(st.prompts || {}) } } };
+  const set = out.settings;
+  set.restCompound = num(set.restCompound, 120, 0, 900); set.restIsolation = num(set.restIsolation, 75, 0, 900);
+  for (const k of Object.keys(b.settings.increments)) set.increments[k] = num(set.increments[k], b.settings.increments[k], 0.1, 50);
+  set.theme = set.theme === 'light' ? 'light' : 'dark';
+  for (const k of ['workouts', 'activities', 'weights', 'notes', 'measurements', 'body', 'guidance', 'rehab', 'rehabLog', 'audit']) if (!Array.isArray(out[k])) out[k] = [];
+  for (const e of Object.values(out.exercises || {})) if (e && 'videoUrl' in e) e.videoUrl = safeUrl(e.videoUrl);
+  out.body = out.body.filter(b => b && typeof b === 'object').map(b => ({ ...b, status: STATUS.includes(b.status) ? b.status : 'historical' }));
+  out.priorities = cleanPriorities(out.priorities);
+  out.measurements = out.measurements.filter(m => m && /^\d{4}-\d{2}-\d{2}$/.test(m.date)).map(m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, k === 'date' ? v : num(v, null, 0, 400)]).filter(([, v]) => v != null)));
   out.schema = SCHEMA;
   return out;
 }
+const STATUS = ['active', 'improving', 'historical', 'resolved'], LEVELS = ['very-high', 'high', 'medium-high', 'medium', 'maintain'];
+const cleanPriorities = p => Object.fromEntries(Object.entries(p && typeof p === 'object' ? p : {}).filter(([, v]) => LEVELS.includes(v)));
+export { safeUrl };
 
 export function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) return migrate(JSON.parse(raw)); } catch (e) { console.error(e); }
@@ -68,17 +88,22 @@ export function previewUpdate(state, u) {
   if (u.body?.length) lines.push(`My Body: ${u.body.length} record${u.body.length > 1 ? 's' : ''} added`);
   if (u.guidance?.length) lines.push(`Professional guidance: ${u.guidance.length} item${u.guidance.length > 1 ? 's' : ''} added`);
   if (u.exercises) lines.push(`Exercise notes: ${Object.keys(u.exercises).length} exercise${Object.keys(u.exercises).length > 1 ? 's' : ''}`);
+  if (u.rehab?.length) lines.push(`Rehab: ${u.rehab.length} exercise${u.rehab.length > 1 ? 's' : ''} added, switched off until you choose them`);
+  if (u.priorities) lines.push(`Muscle priorities: ${Object.keys(u.priorities).length} set`);
   if (u.settings) lines.push('Settings updated');
   return lines;
 }
 
 export function applyUpdate(state, u, mkId, today) {
-  const before = clone({ profile: state.profile, goal: state.goal, body: state.body, guidance: state.guidance, exercises: state.exercises, settings: state.settings });
+  const before = clone({ profile: state.profile, goal: state.goal, body: state.body, guidance: state.guidance, exercises: state.exercises, settings: state.settings, rehab: state.rehab, priorities: state.priorities });
   if (u.profile) Object.assign(state.profile, u.profile);
   if (u.goal) Object.assign(state.goal, u.goal);
   for (const r of u.body || []) state.body.push({ id: mkId(), date: today, updated: today, status: 'historical', side: 'Not applicable', ...r });
   for (const g of u.guidance || []) state.guidance.push({ id: mkId(), date: today, status: 'current', ...g });
-  for (const [id, v] of Object.entries(u.exercises || {})) state.exercises[id] = { ...(state.exercises[id] || {}), ...v };
+  for (const [id, v] of Object.entries(u.exercises || {})) state.exercises[id] = { ...(state.exercises[id] || {}), ...v, ...('videoUrl' in v ? { videoUrl: safeUrl(v.videoUrl) } : {}) };
+  for (const r of u.rehab || []) state.rehab.push({ id: mkId(), frequency: 'Daily', ...r, active: r.active === true });
+  if (u.priorities) state.priorities = { ...state.priorities, ...cleanPriorities(u.priorities) };
+  state.body = state.body.map(b => ({ ...b, status: STATUS.includes(b.status) ? b.status : 'historical' }));
   if (u.settings) Object.assign(state.settings, u.settings);
   state.undo = { at: new Date().toISOString(), label: u.label || 'Imported update', before };
   state.audit.unshift({ at: new Date().toISOString(), what: `Applied: ${u.label || 'imported update'}` });

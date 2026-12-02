@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0, 2 December 2026
+Phases 3 and 4.
+- Muscle map: an original front and back figure. Tap a muscle to see what it does, its priority, recent sets and which exercises train it. Shown on every exercise too.
+- Weekly review and weekly check in: up to 3 observations from real data, 1 suggested action, lifting days, activity and rest.
+- Monthly progress check in: waist, chest, upper arm and thigh, plus front, side and back photos stored privately on the device, with side by side comparison.
+- Muscle balance over 7, 14 or 28 days, priorities first, flags low work on high priorities unless restrictions block it.
+- Strength trend chart and bests for each exercise. Body weight chart with 7 day average.
+- Insights from at least 3 sessions of evidence: mind before and after, sleep and performance, effort and the day after, exercises linked to discomfort.
+- Rehab checklist with a Today card. Imported rehab starts switched off.
+- Left and right reps for single side exercises. Progression uses the weaker side.
+- Week view in the calendar. Tappable front and back body map in My Body.
+- Reminders on Today with a toggle each, and an evening walk question. Sound when rest ends.
+- Muscle priorities you can set per muscle.
+- Quality: content security policy, cleaning of imported files, https only video links, storage error handling, accessibility audit with no issues found, smaller images (first load about 264 KB), offline tested.
+
 ## 0.4.0, 2 December 2026
 - Light and dark mode switch in the header. Dark stays the default.
 - Tuned for iPhone Duo from real screenshots: the open display held upright now gets the 2 column layout, and the outer display gets the compact spacing.

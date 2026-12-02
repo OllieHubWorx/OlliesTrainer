@@ -47,5 +47,17 @@ Changes today's session only. In order:
 ## Dictation
 `js/voice.js` turns one sentence into one entry using fixed rules. If a weight, rep count or exercise is unclear it asks instead of guessing, and every entry is confirmed before saving.
 
+## Progress
+- Muscle volume: each completed set counts 1 for the exercise's main muscles and 0.5 for helpers, over a rolling 7, 14 or 28 days, scaled to a week. Histories shorter than the window use their real length, never less than 7 days.
+- Coverage labels: under 4 sets a week is low, under 10 is moderate, 10 or more is good. A guide only.
+- A muscle is flagged only when its priority is high or very high, coverage is low, and at least 1 exercise that trains it directly is not paused or marked avoid. The app never adds work just to fill a bar.
+- Bests: a heavier top weight than ever before, or more reps at the same top weight. Reset and lighter sessions are ignored.
+- Weekly review: last 7 days. Needs 1 session or 2 activities. Up to 3 observations, in order: bests, weekly average weight change (2 or more weigh ins in each week), flares, a priority gap, mind before and after. One action, in order: 2 or more flares, weight flat below target, a priority gap, no lifting, otherwise keep going.
+- Insights need at least 3 sessions in each group being compared, and always say how many sessions they rest on. They describe patterns and never claim a cause.
+- Prompts: weekly every 7 days, measurements every 28 days, evening walk question after 6pm on a day with nothing logged. Each can be switched off.
+
+## Left and right
+When logged separately, the set's reps are the weaker side. Progression and bests use that number.
+
 ## Not built yet
 A true microphone button with server side transcription, and the AI trainer. See `BACKLOG.md`.

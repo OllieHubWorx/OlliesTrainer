@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../js/logic.js';
-import { EXERCISES, DEFAULT_PROGRAMME, RESET_ORDER } from '../js/data.js';
+import { EXERCISES, DEFAULT_PROGRAMME, RESET_ORDER, MUSCLE_ORDER } from '../js/data.js';
 
 // All data in this file is invented test data, not real workouts.
 const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
 const settings = { restCompound: 120, restIsolation: 75, increments: { barbell: 2.5, dumbbell: 1, machine: 2.5, cable: 2.5 } };
-const fresh = () => ({ programme: { sessions: structuredClone(DEFAULT_PROGRAMME), anchor: null }, workouts: [], exercises: {}, active: null, settings });
+const fresh = () => ({ goal: {}, activities: [], weights: [], measurements: [], checkins: { weekly: [] }, rehab: [], rehabLog: [], programme: { sessions: structuredClone(DEFAULT_PROGRAMME), anchor: null }, workouts: [], exercises: {}, active: null, settings });
 const wk = (date, sessionId, items, kind = 'programme') => ({ id: date + sessionId, kind, sessionId, date, finishedAt: date + 'T18:00:00.000Z', items });
 const sets = (w, ...reps) => reps.map(r => ({ w, reps: r, done: true }));
 
@@ -176,4 +176,85 @@ test('Train Around Me adapts for time, soreness, equipment and feeling', () => {
   assert.equal(legs.session.items.find(i => i.exId === 'bw-squat').caution, 'Lower back');
   const tight = L.adaptSession(s, s.programme.sessions[1], EXERCISES, settings, { areas: ['Wrist'], minutes: 20 });
   assert.ok(!tight.session.items.some(i => i.exId === 'hammer-curl'), 'flagged work is trimmed first when time is short');
+});
+
+test('muscle volume counts primary sets fully and secondary sets by half', () => {
+  const s = fresh();
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 10, 10, 10) }, { exId: 'tri-pushdown', sets: sets(20, 12, 12) }]));
+  const v = L.muscleVolume(s, EX, '2026-12-02', 7);
+  assert.equal(v.Chest, 3); assert.equal(v.Triceps, 3.5); assert.equal(v['Front delts'], 1.5);
+  assert.deepEqual(L.muscleVolume(s, EX, '2026-12-20', 7), {}, 'outside the window');
+});
+
+test('balance flags a high priority muscle with little work, unless restrictions block it', () => {
+  const s = fresh();
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 10, 10, 10) }]));
+  const pr = { 'Chest': 'very-high', 'Side delts': 'very-high', 'Calves': 'medium' };
+  const b = L.balance(s, EX, MUSCLE_ORDER, '2026-12-02', 14, pr);
+  const row = m => b.rows.find(r => r.muscle === m);
+  assert.equal(b.span, 7);
+  assert.equal(row('Chest').perWeek, 3); assert.equal(row('Side delts').flag, true); assert.equal(row('Calves').flag, false, 'medium is not flagged');
+  s.exercises['db-shoulder'] = { tolerance: 'Avoid for now' };
+  const b2 = L.balance(s, EX, MUSCLE_ORDER, '2026-12-02', 14, pr);
+  assert.equal(b2.rows.find(r => r.muscle === 'Side delts').limited, true);
+  assert.equal(b2.rows.find(r => r.muscle === 'Side delts').flag, false);
+});
+
+test('personal bests: heavier weight, or more reps at the same top weight', () => {
+  const s = fresh();
+  s.workouts.push(wk('2026-11-01', 's1', [{ exId: 'bench', sets: sets(60, 8, 8) }]));
+  s.workouts.push(wk('2026-11-08', 's1', [{ exId: 'bench', sets: sets(60, 10, 9) }]));
+  s.workouts.push(wk('2026-11-15', 's1', [{ exId: 'bench', sets: sets(60, 9) }]));
+  s.workouts.push(wk('2026-11-22', 's1', [{ exId: 'bench', sets: sets(62.5, 8) }]));
+  s.workouts.push(wk('2026-11-29', 'reset', [{ exId: 'bench', sets: sets(80, 1) }], 'reset'));
+  const pbs = L.personalBests(s, EX);
+  assert.deepEqual(pbs.map(p => [p.date, p.type]), [['2026-11-08', 'reps'], ['2026-11-22', 'weight']]);
+  assert.equal(L.trend(s, 'bench').length, 4, 'reset sessions are left out of trends');
+});
+
+test('weekly review uses only real data and gives one action', () => {
+  const s = fresh();
+  assert.equal(L.weeklyReview(s, EX, MUSCLE_ORDER, '2026-12-07'), null);
+  s.goal.targetWeight = '80 to 81 kg';
+  s.workouts.push(wk('2026-11-26', 's1', [{ exId: 'bench', sets: sets(60, 8) }]));
+  const w = wk('2026-12-03', 's1', [{ exId: 'bench', sets: sets(62.5, 8) }]); w.checkin = { mental: '3' }; w.post = { mental: '4' }; s.workouts.push(w);
+  s.weights.push({ date: '2026-11-25', kg: 78 }, { date: '2026-11-27', kg: 78.2 }, { date: '2026-12-02', kg: 78 }, { date: '2026-12-05', kg: 78 });
+  const r = L.weeklyReview(s, EX, MUSCLE_ORDER, '2026-12-07');
+  assert.equal(r.liftDays, 1); assert.equal(r.prevDays, 1);
+  assert.match(r.observations[0], /New best on Flat barbell bench press/);
+  assert.match(r.observations[1], /down 0.1 kg/);
+  assert.ok(r.observations.length <= 3);
+  assert.match(r.action, /200 to 300 kcal/);
+});
+
+test('insights need at least 3 sessions of evidence', () => {
+  const s = fresh();
+  for (let i = 0; i < 2; i++) { const w = wk(`2026-11-0${i + 1}`, 's1', [{ exId: 'bench', sets: sets(60, 8) }]); w.checkin = { mental: '2' }; w.post = { mental: '4' }; s.workouts.push(w); }
+  assert.equal(L.insights(s, EX).length, 0);
+  const w = wk('2026-11-05', 's1', [{ exId: 'bench', sets: sets(60, 8) }]); w.checkin = { mental: '3' }; w.post = { mental: '5' }; s.workouts.push(w);
+  const ins = L.insights(s, EX);
+  assert.equal(ins[0].title, 'Mind before and after'); assert.equal(ins[0].n, 3); assert.match(ins[0].text, /2.3 before training and 4.3 after/);
+});
+
+test('prompts: weekly, monthly and evening', () => {
+  const s = fresh();
+  assert.equal(L.weeklyDue(s, '2026-12-07'), false);
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 8) }]));
+  assert.equal(L.weeklyDue(s, '2026-12-07'), true);
+  s.checkins.weekly.push({ date: '2026-12-05' });
+  assert.equal(L.weeklyDue(s, '2026-12-07'), false); assert.equal(L.weeklyDue(s, '2026-12-12'), true);
+  assert.equal(L.monthlyDue(s, '2026-12-02'), true);
+  s.measurements.push({ date: '2026-12-02' });
+  assert.equal(L.monthlyDue(s, '2026-12-20'), false); assert.equal(L.monthlyDue(s, '2026-12-30'), true);
+  assert.equal(L.eveningPrompt(s, '2026-12-01', 19), false, 'trained that day');
+  assert.equal(L.eveningPrompt(s, '2026-12-02', 19), true);
+  assert.equal(L.eveningPrompt(s, '2026-12-02', 12), false);
+});
+
+test('rehab status counts today and the last 7 days', () => {
+  const s = fresh();
+  s.rehab = [{ id: 'a', name: 'Calf stretch', active: true }, { id: 'b', name: 'Off', active: false }];
+  s.rehabLog = [{ id: 'a', date: '2026-12-02' }, { id: 'a', date: '2026-11-30' }, { id: 'a', date: '2026-11-20' }];
+  const r = L.rehabStatus(s, '2026-12-02');
+  assert.equal(r.length, 1); assert.equal(r[0].today, true); assert.equal(r[0].week, 2);
 });

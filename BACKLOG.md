@@ -3,18 +3,16 @@
 ## Needs a decision
 - A one tap microphone with server side transcription, and the AI trainer, need a server side function and a paid key. GitHub Pages cannot hold a secret. Dictation through the keyboard microphone works today without either.
 - Sync between iPhone and Mac needs a database. Today the data lives on one device.
+- Phone notifications need a push server. Reminders currently show on Today when the app is opened.
 
-## Phase 1 gaps
-- Verified demonstration videos. Every exercise is marked as not yet verified until a link is checked by hand.
-- Interactive front and rear body map. My Body currently uses area and side pickers.
-- Separate left and right set records for unilateral exercises.
-- Weekly and daily calendar views. Editing the sets of a finished workout.
+## Open
+- Verified demonstration videos. Every exercise shows "not yet verified" until a link is checked by hand against the exact variation.
 - Custom exercises, and renaming or reordering sessions.
-- Browser walk through tests are run by hand and are not yet in the repository.
-- Not yet tested on a real iPhone: install, icon appearance, offline behaviour. iPhone Duo layouts were tuned from device screenshots of the Profile screen. The workout screen still needs checking on the device, open and closed.
+- Editing the sets of a finished workout.
+- Photo export is per photo. A single archive would need a zip library.
+- Browser walk through tests exist outside the repository. Bring them in with test data only.
 
-## Later phases
-- Sleep duration at check in. Rehabilitation checklist with reminders.
-- Import Trainer Update from plain prose. Today it needs the structured format.
-- Weekly and monthly reviews, measurements, private photographs, muscle balance, wellbeing insights.
-- Notifications and rehabilitation reminders.
+## Needs checking on the real device
+- Install, home screen icon, offline behaviour and dictation accuracy in the gym.
+- iPhone Duo workout screen, open and closed. Layouts were tuned from Profile screenshots.
+- Rest timer sound with the phone on silent. iOS may mute it.

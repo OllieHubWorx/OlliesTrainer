@@ -28,11 +28,11 @@ const AREAS = {'bench': ['Shoulder', 'Wrist', 'Elbow'], 'db-press': ['Shoulder',
 export const EXERCISES = [
   ex('bench', 'Flat barbell bench press', ['Chest'], ['Triceps', 'Front delts'], ['barbell', 'bench'], 'barbell', 'compound'),
   ex('db-press', 'Flat dumbbell chest press', ['Chest'], ['Triceps', 'Front delts'], ['dumbbells', 'bench'], 'dumbbell', 'compound'),
-  ex('db-shoulder', 'Supported dumbbell shoulder press', ['Shoulders'], ['Triceps'], ['dumbbells', 'bench'], 'dumbbell', 'compound'),
+  ex('db-shoulder', 'Supported dumbbell shoulder press', ['Front delts', 'Side delts'], ['Triceps', 'Traps'], ['dumbbells', 'bench'], 'dumbbell', 'compound'),
   ex('tri-pushdown', 'Triangle bar triceps pushdown', ['Triceps'], [], ['cable', 'tribar'], 'cable', 'isolation'),
-  ex('sa-pulldown', 'Single arm cable pulldown', ['Lats'], ['Biceps', 'Rear delts'], ['cable'], 'cable', 'compound', { unilateral: true }),
-  ex('cs-row', 'Chest supported dumbbell row', ['Back'], ['Lats', 'Biceps', 'Rear delts'], ['dumbbells', 'bench'], 'dumbbell', 'compound'),
-  ex('reverse-fly', 'Standing cable reverse fly', ['Rear delts'], ['Back'], ['cable'], 'cable', 'isolation'),
+  ex('sa-pulldown', 'Single arm cable pulldown', ['Lats'], ['Biceps', 'Upper back', 'Rear delts'], ['cable'], 'cable', 'compound', { unilateral: true }),
+  ex('cs-row', 'Chest supported dumbbell row', ['Upper back', 'Lats'], ['Biceps', 'Rear delts'], ['dumbbells', 'bench'], 'dumbbell', 'compound'),
+  ex('reverse-fly', 'Standing cable reverse fly', ['Rear delts'], ['Upper back'], ['cable'], 'cable', 'isolation'),
   ex('hammer-curl', 'Standing hammer curl', ['Biceps'], ['Forearms'], ['dumbbells'], 'dumbbell', 'isolation'),
   ex('db-curl', 'Standing dumbbell curl', ['Biceps'], ['Forearms'], ['dumbbells'], 'dumbbell', 'isolation'),
   ex('shrug', 'Light dumbbell shrug', ['Traps'], [], ['dumbbells'], 'dumbbell', 'isolation'),
@@ -40,8 +40,8 @@ export const EXERCISES = [
   ex('ham-curl', 'Hamstring curl', ['Hamstrings'], [], ['hamcurl'], 'machine', 'isolation'),
   ex('leg-ext', 'Light leg extension', ['Quads'], [], ['legext'], 'machine', 'isolation'),
   ex('calf-raise', 'Calf raise', ['Calves'], [], [], 'bodyweight', 'isolation'),
-  ex('bss', 'Bulgarian split squat', ['Quads'], ['Glutes', 'Adductors', 'Hamstrings'], ['bench'], 'dumbbell', 'compound', { unilateral: true, optionalLoad: true }),
-  ex('bird-dog', 'Bird dog', ['Core'], ['Glutes'], [], 'bodyweight', 'isolation', { unilateral: true })
+  ex('bss', 'Bulgarian split squat', ['Quads', 'Glutes'], ['Adductors', 'Hamstrings'], ['bench'], 'dumbbell', 'compound', { unilateral: true, optionalLoad: true }),
+  ex('bird-dog', 'Bird dog', ['Core', 'Lower back'], ['Glutes'], [], 'bodyweight', 'isolation', { unilateral: true })
 ].map(e => ({ ...e, areas: AREAS[e.id] || [] }));
 
 const it = (exId, sets, reps, note) => ({ exId, sets, reps, ...(note ? { note } : {}) });
@@ -70,3 +70,27 @@ export const SIDES = ['Left', 'Right', 'Both', 'Not applicable'];
 export const STATUSES = ['active', 'improving', 'historical', 'resolved'];
 export const TOLERANCES = ['Not set', 'Established and comfortable', 'Currently testing', 'Modified', 'Temporarily paused', 'Avoid for now'];
 export const LOAD_LABEL = { barbell: 'kg total, bar included', dumbbell: 'kg per dumbbell', machine: 'kg on the stack', cable: 'kg on the stack', bodyweight: 'bodyweight' };
+
+// Muscle groups used across the app. Plain language descriptions for the muscle map.
+// view: which side of the body map shows it best.
+export const MUSCLES = {
+  'Chest': { view: 'front', what: 'Pectorals. Push the arms forwards and across the body, as in a press.', look: 'Builds thickness and projection across the front of the torso.' },
+  'Front delts': { view: 'front', what: 'Front of the shoulder. Raises the arm forwards and helps every press.', look: 'Usually well trained already by chest and shoulder pressing.' },
+  'Side delts': { view: 'front', what: 'Outer shoulder. Lifts the arm out to the side.', look: 'Adds width at the top of the frame, which makes the waist look narrower.' },
+  'Rear delts': { view: 'back', what: 'Back of the shoulder. Pulls the arm backwards and out, as in a reverse fly.', look: 'Rounds out the shoulder from the side and behind, and supports shoulder posture.' },
+  'Triceps': { view: 'back', what: 'Back of the upper arm, about two thirds of its size. Straightens the elbow.', look: 'The main driver of upper arm thickness.' },
+  'Biceps': { view: 'front', what: 'Front of the upper arm. Bends the elbow and turns the palm up.', look: 'Adds peak and fullness to the front of the arm.' },
+  'Forearms': { view: 'front', what: 'Grip and wrist muscles. Work hard in every pull and curl.', look: 'Fills out the lower arm.' },
+  'Traps': { view: 'back', what: 'Trapezius. Lifts and steadies the shoulder blades and supports the neck.', look: 'Thickens the neckline and upper back.' },
+  'Upper back': { view: 'back', what: 'Rhomboids, mid traps and teres. Pull the shoulder blades back and together.', look: 'Builds back thickness and helps posture.' },
+  'Lats': { view: 'back', what: 'Latissimus dorsi. Pull the arms down and back, as in a pulldown.', look: 'The main source of back width and the V taper.' },
+  'Lower back': { view: 'back', what: 'Spinal erectors. Keep the spine upright and steady under load.', look: 'Mostly about resilience rather than size.' },
+  'Core': { view: 'front', what: 'Abdominals and obliques. Brace the trunk and resist twisting.', look: 'Definition comes mainly from low body fat. Training keeps them strong.' },
+  'Glutes': { view: 'back', what: 'Gluteus muscles. Extend and steady the hip in squats, lunges and split squats.', look: 'Shape the hips and support the knees and lower back.' },
+  'Quads': { view: 'front', what: 'Front of the thigh. Straighten the knee.', look: 'Most of the thigh size from the front.' },
+  'Hamstrings': { view: 'back', what: 'Back of the thigh. Bend the knee and extend the hip.', look: 'Balance the thigh from the side and protect the knee.' },
+  'Adductors': { view: 'front', what: 'Inner thigh. Pull the legs together and steady the hip.', look: 'Fill out the inner thigh.' },
+  'Calves': { view: 'back', what: 'Gastrocnemius and soleus. Point the foot and push off the ground.', look: 'Balance the lower leg.' }
+};
+export const MUSCLE_ORDER = Object.keys(MUSCLES);
+export const PRIORITY_LEVELS = [['', 'Not set'], ['very-high', 'Very high'], ['high', 'High'], ['medium-high', 'Medium high'], ['medium', 'Medium'], ['maintain', 'Maintain']];

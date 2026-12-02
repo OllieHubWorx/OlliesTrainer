@@ -12,6 +12,7 @@ Then open http://localhost:8000.
 ```
 npm test
 ```
+Unit tests cover scheduling, progression, dictation parsing, progress analytics and saved data upgrades.
 
 ## Deploy
 Push to `main`. GitHub Pages serves the repository root (Settings, Pages, Deploy from a branch, `main`, `/root`).
