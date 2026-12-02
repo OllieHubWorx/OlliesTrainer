@@ -120,3 +120,55 @@ test('build workout prefills sets and month grid starts on Monday', () => {
   const st = L.sessionStats(s.programme.sessions[0], EX, settings);
   assert.ok(st.minutes >= 20 && st.minutes <= 45);
 });
+
+test('a flare the day after holds only exercises that load that area', () => {
+  const s = fresh(), plan = { reps: [8, 10] };
+  const w = wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 10, 10, 10) }, { exId: 'tri-pushdown', sets: sets(20, 15, 15) }]);
+  w.followUp = { status: 'flare', area: 'Shoulder' }; s.workouts.push(w);
+  assert.equal(L.suggest(s, EX.bench, plan, settings).weight, 60);
+  assert.equal(L.suggest(s, EX['tri-pushdown'], { reps: [12, 15] }, settings).weight, 22.5);
+});
+
+test('hold and lighter week options', () => {
+  const s = fresh(), plan = { reps: [8, 10] };
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 10, 10, 10) }]));
+  assert.equal(L.suggest(s, EX.bench, plan, settings, { hold: true }).weight, 60);
+  assert.equal(L.suggest(s, EX.bench, plan, settings, { deload: true }).weight, 50);
+});
+
+test('next day feedback is asked once, for recent sessions only', () => {
+  const s = fresh();
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 8) }]));
+  assert.equal(L.pendingFollowUp(s, '2026-12-01'), null);
+  assert.ok(L.pendingFollowUp(s, '2026-12-02'));
+  assert.equal(L.pendingFollowUp(s, '2026-12-05'), null);
+  s.workouts[0].followUp = { status: 'fine' };
+  assert.equal(L.pendingFollowUp(s, '2026-12-02'), null);
+});
+
+test('lighter week is only suggested from real signals', () => {
+  const s = fresh();
+  assert.equal(L.fatigueSignal(s, '2026-12-10', EX), null);
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 10, 10, 10) }, { exId: 'tri-pushdown', sets: sets(20, 15, 15) }]));
+  s.workouts.push(wk('2026-12-07', 's1', [{ exId: 'bench', sets: sets(60, 9, 8, 8) }, { exId: 'tri-pushdown', sets: sets(20, 13, 12) }]));
+  assert.match(L.fatigueSignal(s, '2026-12-08', EX).reason, /2 exercises/);
+  s.workouts[1].deload = true;
+  assert.equal(L.fatigueSignal(s, '2026-12-08', EX), null);
+});
+
+test('Train Around Me adapts for time, soreness, equipment and feeling', () => {
+  const s = fresh(), s1 = s.programme.sessions[0];
+  const quick = L.adaptSession(s, s1, EXERCISES, settings, { minutes: 15 });
+  assert.ok(quick.minutes <= 15); assert.ok(quick.session.items.length >= 1);
+  assert.equal(quick.session.items[0].exId, 'bench', 'keeps the main lift');
+  assert.equal(s1.items.length, 3, 'the programme itself is untouched');
+  const sore = L.adaptSession(s, s1, EXERCISES, settings, { areas: ['Shoulder'] });
+  assert.deepEqual(sore.session.items.map(i => i.exId), ['tri-pushdown']);
+  const hotel = L.adaptSession(s, s.programme.sessions[0], EXERCISES, settings, { equipment: ['bench', 'dumbbells', 'cable'] });
+  assert.deepEqual(hotel.session.items.map(i => i.exId), ['db-press', 'db-shoulder']);
+  assert.ok(hotel.changes.some(c => /Swapped Flat barbell bench press/.test(c)));
+  const rough = L.adaptSession(s, s.programme.sessions[1], EXERCISES, settings, { feeling: 'rough' });
+  assert.equal(rough.hold, true); assert.deepEqual(rough.session.items[2].sets, [2, 2]);
+  const legs = L.adaptSession(s, s.programme.sessions[2], EXERCISES, settings, { areas: ['Lower back'] });
+  assert.ok(!legs.session.items.some(i => i.exId === 'bw-squat'));
+});

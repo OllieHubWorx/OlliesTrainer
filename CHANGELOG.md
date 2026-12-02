@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0, 2 December 2026
+Phase 2, the parts that need no server.
+- Dictate a log: speak or type a set, activity, body weight, rest timer or symptom. Uses the iPhone keyboard microphone. Every entry is confirmed first and nothing unclear is guessed.
+- Train Around Me: adapt today's session for time, equipment, how you feel and sore areas, with a preview. The programme is never changed.
+- Optional quick check in before a workout and after it.
+- Day after check in, with progression held on related exercises after a flare.
+- Lighter week prompt when logged performance dips or flares repeat.
+- Notes, shown on the calendar.
+
 ## 0.1.0, 2 December 2026
 Phase 1 foundation.
 - Approved branding and full icon set.

@@ -15,9 +15,9 @@ export function blank() {
     programme: { sessions: clone(DEFAULT_PROGRAMME), anchor: null },
     exercises: {},   // per exercise personal settings: tolerance, cues, reference, videoUrl, videoSource, videoChecked
     workouts: [], active: null,
-    activities: [], weights: [],
+    activities: [], weights: [], notes: [],
     body: [], guidance: [],
-    settings: { restCompound: 120, restIsolation: 75, autoRest: true, increments: { barbell: 2.5, dumbbell: 1, machine: 2.5, cable: 2.5 } },
+    settings: { restCompound: 120, restIsolation: 75, autoRest: true, checkin: true, increments: { barbell: 2.5, dumbbell: 1, machine: 2.5, cable: 2.5 } },
     audit: [], undo: null
   };
 }

@@ -1,7 +1,7 @@
 # Backlog
 
 ## Needs a decision
-- Voice logging and the AI trainer need a server side function and a paid key. GitHub Pages cannot hold a secret.
+- A one tap microphone with server side transcription, and the AI trainer, need a server side function and a paid key. GitHub Pages cannot hold a secret. Dictation through the keyboard microphone works today without either.
 - Sync between iPhone and Mac needs a database. Today the data lives on one device.
 
 ## Phase 1 gaps
@@ -14,6 +14,7 @@
 - Not yet tested on a real iPhone: install, icon appearance, offline behaviour.
 
 ## Later phases
-- Pre and post workout check ins, next day feedback, deloads, Train Around Me.
+- Sleep duration at check in. Rehabilitation checklist with reminders.
+- Import Trainer Update from plain prose. Today it needs the structured format.
 - Weekly and monthly reviews, measurements, private photographs, muscle balance, wellbeing insights.
 - Notifications and rehabilitation reminders.

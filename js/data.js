@@ -22,6 +22,9 @@ export const EQUIPMENT_PROFILES = {
 const ex = (id, name, primary, secondary, needs, load, kind, extra = {}) =>
   ({ id, name, primary, secondary, needs, load, kind, tempo: 'About 3 seconds down, controlled', ...extra });
 
+// Body areas each exercise loads most. Used to flag or leave out movements when an area is sore.
+const AREAS = {'bench': ['Shoulder', 'Wrist', 'Elbow'], 'db-press': ['Shoulder', 'Wrist', 'Elbow'], 'db-shoulder': ['Shoulder', 'Elbow', 'Neck and traps'], 'tri-pushdown': ['Elbow'], 'sa-pulldown': ['Shoulder', 'Mid back', 'Elbow'], 'cs-row': ['Mid back', 'Lower back', 'Elbow', 'Neck and traps'], 'reverse-fly': ['Shoulder', 'Mid back'], 'hammer-curl': ['Elbow', 'Wrist'], 'db-curl': ['Elbow', 'Wrist'], 'shrug': ['Neck and traps'], 'bw-squat': ['Knee', 'Lower back', 'Hip'], 'ham-curl': ['Knee', 'Hamstring'], 'leg-ext': ['Knee', 'Quadriceps'], 'calf-raise': ['Calf', 'Foot'], 'bss': ['Knee', 'Hip', 'Quadriceps', 'Foot'], 'bird-dog': ['Lower back']};
+
 export const EXERCISES = [
   ex('bench', 'Flat barbell bench press', ['Chest'], ['Triceps', 'Front delts'], ['barbell', 'bench'], 'barbell', 'compound'),
   ex('db-press', 'Flat dumbbell chest press', ['Chest'], ['Triceps', 'Front delts'], ['dumbbells', 'bench'], 'dumbbell', 'compound'),
@@ -39,7 +42,7 @@ export const EXERCISES = [
   ex('calf-raise', 'Calf raise', ['Calves'], [], [], 'bodyweight', 'isolation'),
   ex('bss', 'Bulgarian split squat', ['Quads'], ['Glutes', 'Adductors', 'Hamstrings'], ['bench'], 'dumbbell', 'compound', { unilateral: true, optionalLoad: true }),
   ex('bird-dog', 'Bird dog', ['Core'], ['Glutes'], [], 'bodyweight', 'isolation', { unilateral: true })
-];
+].map(e => ({ ...e, areas: AREAS[e.id] || [] }));
 
 const it = (exId, sets, reps, note) => ({ exId, sets, reps, ...(note ? { note } : {}) });
 

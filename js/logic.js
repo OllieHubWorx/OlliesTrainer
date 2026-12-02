@@ -60,14 +60,15 @@ export function recommend(state, today) {
   return { type: 'session', sessionIndex: idx, reason: away === null ? 'First session in your rolling cycle.' : 'Next in your rolling cycle.' };
 }
 
+// Warm up allowance plus work and rest for every set at the top of the set range.
+export function estSeconds(items, exIndex, settings) {
+  return items.reduce((n, i) => n + 90 + i.sets[1] * (45 + (exIndex[i.exId]?.kind === 'compound' ? settings.restCompound : settings.restIsolation)), 0);
+}
+
 export function sessionStats(session, exIndex, settings) {
-  let lo = 0, hi = 0, secs = 0;
-  for (const i of session.items) {
-    lo += i.sets[0]; hi += i.sets[1];
-    const rest = exIndex[i.exId]?.kind === 'compound' ? settings.restCompound : settings.restIsolation;
-    secs += 120 + i.sets[1] * (45 + rest); // warm up allowance plus work and rest per set
-  }
-  return { exercises: session.items.length, setsLow: lo, setsHigh: hi, minutes: Math.round(secs / 60 / 5) * 5 || 5 };
+  let lo = 0, hi = 0;
+  for (const i of session.items) { lo += i.sets[0]; hi += i.sets[1]; }
+  return { exercises: session.items.length, setsLow: lo, setsHigh: hi, minutes: Math.round(estSeconds(session.items, exIndex, settings) / 60 / 5) * 5 || 5 };
 }
 
 export function lastPerformance(state, exId, before) {
@@ -75,7 +76,7 @@ export function lastPerformance(state, exId, before) {
     .sort((a, b) => (b.finishedAt || '').localeCompare(a.finishedAt || ''));
   for (const w of ws) {
     const item = (w.items || []).find(i => i.exId === exId && doneSets(i).length);
-    if (item) return { date: w.date, kind: w.kind, sets: doneSets(item), discomfort: item.discomfort || null };
+    if (item) return { date: w.date, kind: w.kind, finishedAt: w.finishedAt, sets: doneSets(item), discomfort: item.discomfort || null, followUp: w.followUp || null };
   }
   return null;
 }
@@ -90,7 +91,12 @@ export function repsForWeight(prevW, prevReps, newW) {
   return Math.max(1, Math.floor(30 * (est / newW - 1) + 1e-9));
 }
 
-export function suggest(state, exercise, plan, settings) {
+// A flare reported the day after only holds exercises that load the same area. It is a possible link, not a diagnosis.
+export function flareApplies(followUp, exercise) {
+  return !!followUp && followUp.status === 'flare' && (!followUp.area || followUp.area === 'Other' || (exercise.areas || []).includes(followUp.area));
+}
+
+export function suggest(state, exercise, plan, settings, opts = {}) {
   const [low, high] = plan.reps;
   const last = lastPerformance(state, exercise.id);
   const reset = l => l && l.kind === 'reset';
@@ -101,8 +107,11 @@ export function suggest(state, exercise, plan, settings) {
   const w = Math.max(...last.sets.map(s => s.w || 0));
   const minReps = Math.min(...last.sets.map(s => s.reps || 0));
   const tol = state.exercises[exercise.id]?.tolerance;
+  if (opts.deload && w) { const inc = settings.increments[exercise.load] || 2.5; return { weight: Math.max(inc, roundTo(w * 0.85, inc)), reps: Math.min(Math.max(minReps, low), high), why: 'Lighter week: about 85% of your usual weight.' }; }
+  if (flareApplies(last.followUp, exercise)) return { weight: w || null, reps: Math.min(Math.max(minReps, low), high), why: 'Symptoms flared the day after last time, so hold here.' };
   if (last.discomfort) return { weight: w || null, reps: Math.min(minReps || low, high), why: 'Discomfort was reported last time, so hold here.' };
   if (tol === 'Currently testing' || tol === 'Modified') return { weight: w || null, reps: Math.min(Math.max(minReps, low), high), why: 'Still testing tolerance, so repeat last time.' };
+  if (opts.hold) return { weight: w || null, reps: Math.min(Math.max(minReps, low), high), why: 'Holding steady today, based on how you feel.' };
   if (minReps >= high) {
     if (exercise.load === 'bodyweight' || !w) return { weight: w || null, reps: high, why: 'Top of the range reached. Hold and keep it controlled.' };
     const inc = settings.increments[exercise.load] || 2.5;
@@ -113,11 +122,11 @@ export function suggest(state, exercise, plan, settings) {
   return { weight: w || null, reps: Math.min(high, Math.max(low, minReps + 1)), why: 'Add a rep before adding weight.' };
 }
 
-export function buildWorkout(state, session, exIndex, settings, kind = 'programme') {
+export function buildWorkout(state, session, exIndex, settings, kind = 'programme', opts = {}) {
   return {
     id: uid(), kind, sessionId: session.id, name: session.name, startedAt: new Date().toISOString(), cursor: 0,
     items: session.items.filter(i => exIndex[i.exId]).map(i => {
-      const s = suggest(state, exIndex[i.exId], i, settings);
+      const s = suggest(state, exIndex[i.exId], i, settings, opts);
       return { exId: i.exId, target: { sets: i.sets, reps: i.reps }, note: i.note || '', why: s.why, skipped: false, discomfort: null,
         sets: Array.from({ length: i.sets[0] }, () => ({ w: s.weight, reps: s.reps, done: false })) };
     })
@@ -157,4 +166,56 @@ export function monthGrid(year, month) { // month 1 to 12, weeks start on Monday
   for (let d = 1; d <= days; d++) cells.push(`${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
   while (cells.length % 7) cells.push(null);
   return cells;
+}
+
+// Next day check in: the most recent finished workout from the last 2 days that has no feedback yet.
+export function pendingFollowUp(state, today) {
+  const w = state.workouts.filter(x => hasWork(x) && x.date < today && diffDays(x.date, today) <= 2).sort((a, b) => (a.finishedAt || '').localeCompare(b.finishedAt || '')).pop();
+  return w && !w.followUp ? w : null;
+}
+
+// Signs that a lighter week may help. Uses only logged data and never invents a recovery score.
+export function fatigueSignal(state, today, exIndex) {
+  const recent = state.workouts.filter(w => hasWork(w) && diffDays(w.date, today) <= 14 && w.date <= today);
+  if (recent.some(w => w.deload && diffDays(w.date, today) <= 7)) return null;
+  const flares = recent.filter(w => w.followUp?.status === 'flare').length;
+  if (flares >= 2) return { reason: `Symptoms flared after ${flares} of your sessions in the last 2 weeks.` };
+  let dips = 0;
+  for (const id of Object.keys(exIndex)) {
+    const a = lastPerformance(state, id); if (!a || a.kind === 'reset' || diffDays(a.date, today) > 14) continue;
+    const b = lastPerformance(state, id, a.finishedAt); if (!b || b.kind === 'reset') continue;
+    const top = p => Math.max(...p.sets.map(s => s.w || 0)), total = p => p.sets.reduce((n, s) => n + (s.reps || 0), 0);
+    if (top(a) <= top(b) && a.sets.length >= b.sets.length && total(a) <= total(b) - 2) dips++;
+  }
+  return dips >= 2 ? { reason: `Reps dropped on ${dips} exercises compared with the time before.` } : null;
+}
+
+// Train Around Me: adapt one session for today only. Returns a new session and a plain list of what changed.
+export function adaptSession(state, session, exList, settings, o = {}) {
+  const exIndex = Object.fromEntries(exList.map(e => [e.id, e]));
+  const grp = m => m === 'Lats' ? 'Back' : m, areas = o.areas || [], changes = [];
+  const hits = e => (e.areas || []).filter(a => areas.includes(a));
+  const paused = id => ['Temporarily paused', 'Avoid for now'].includes(state.exercises[id]?.tolerance);
+  const has = e => !o.equipment || e.needs.every(n => o.equipment.includes(n));
+  let items = session.items.filter(i => exIndex[i.exId]).map(i => ({ ...i, sets: [...i.sets], reps: [...i.reps] }));
+  items = items.filter(i => { const h = hits(exIndex[i.exId]); if (h.length) changes.push(`Left out ${exIndex[i.exId].name}, as it loads the ${h[0].toLowerCase()}`); return !h.length; });
+  items = items.flatMap(i => {
+    const e = exIndex[i.exId]; if (has(e)) return [i];
+    const alt = exList.find(x => x.id !== e.id && has(x) && !paused(x.id) && !hits(x).length && grp(x.primary[0]) === grp(e.primary[0]) && !items.some(j => j.exId === x.id));
+    if (alt) { changes.push(`Swapped ${e.name} for ${alt.name}`); return [{ ...i, exId: alt.id, swappedFrom: e.id }]; }
+    changes.push(`Left out ${e.name}, no equipment for it here`); return [];
+  });
+  if (o.feeling === 'rough') { items.forEach(i => { i.sets = [i.sets[0], i.sets[0]]; }); changes.push('Fewer sets and no weight increases today'); }
+  if (o.feeling === 'great') items.forEach(i => { i.sets = [i.sets[1], i.sets[1]]; });
+  if (o.minutes) {
+    const over = () => estSeconds(items, exIndex, settings) > o.minutes * 60;
+    if (over() && items.some(i => i.sets[1] > i.sets[0])) { items.forEach(i => { i.sets = [i.sets[0], i.sets[0]]; }); }
+    if (over() && items.some(i => i.sets[1] > 2)) { items.forEach(i => { const n = Math.min(i.sets[1], 2); i.sets = [n, n]; }); changes.push('Trimmed to 2 sets per exercise'); }
+    while (over() && items.length > 1) {
+      let k = -1; for (let j = items.length - 1; j >= 0; j--) if (exIndex[items[j].exId].kind === 'isolation') { k = j; break; }
+      if (k < 0) k = items.length - 1;
+      changes.push(`Left out ${exIndex[items[k].exId].name} to fit ${o.minutes} minutes`); items.splice(k, 1);
+    }
+  }
+  return { session: { ...session, items }, changes, minutes: Math.round(estSeconds(items, exIndex, settings) / 60), hold: o.feeling === 'rough' };
 }

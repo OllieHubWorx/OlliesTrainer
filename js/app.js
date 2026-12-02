@@ -1,5 +1,6 @@
 import * as L from './logic.js';
 import * as Store from './store.js';
+import { parse, parseAdapt } from './voice.js';
 import { EXERCISES, EQUIPMENT, RESET_ORDER, ACTIVITY_TYPES, BODY_AREAS, SIDES, STATUSES, TOLERANCES, LOAD_LABEL } from './data.js';
 
 const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
@@ -31,6 +32,9 @@ const area = (label, name, value = '', ph = '') => `<label class="f"><span>${lab
 const select = (label, name, list, cur) => `<label class="f"><span>${label}</span><select name="${name}">${opt(list, cur)}</select></label>`;
 const form = () => Object.fromEntries([...$sheet.querySelectorAll('[name]')].map(el => [el.name, el.type === 'checkbox' ? el.checked : el.value.trim()]));
 const grp = m => m === 'Lats' ? 'Back' : m;
+const picker = (label, g, opts, cur, multi) => `<div class="pk"><span>${label}</span><div class="pkr" data-g="${g}" ${multi ? 'data-multi="1"' : ''}>${opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; const on = multi ? (cur || []).includes(v) : v == cur; return `<button type="button" data-a="pick" data-v="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`; }).join('')}</div></div>`;
+const picked = g => { const box = $sheet.querySelector(`[data-g="${g}"]`); if (!box) return null; const v = [...box.querySelectorAll('[aria-pressed=true]')].map(b => b.dataset.v); return box.dataset.multi ? v : (v[0] ?? null); };
+const ONE5 = ['1', '2', '3', '4', '5'];
 const num = v => v === '' || v == null || isNaN(+v) ? null : +v;
 
 function openSheet(title, body, buttons = []) {
@@ -68,6 +72,8 @@ function icon(k) {
   return `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 }
 
+function mic() { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'; }
+
 function sessionSummary(sess) {
   const st = L.sessionStats(sess, EX, S.settings);
   return `${st.exercises} exercises · ${st.setsLow === st.setsHigh ? st.setsLow : `${st.setsLow} to ${st.setsHigh}`} working sets · about ${st.minutes} min`;
@@ -87,11 +93,15 @@ function todayView() {
   else if (r.type === 'done') hero = `<p class="eyebrow">Today</p><h1>Done for today</h1><p class="muted">${r.reason}</p><p class="small muted">Next up: ${esc(sess.name)}</p>`;
   else hero = `<p class="eyebrow">Session ${r.sessionIndex + 1} of ${sessions.length}</p><h1>${esc(sess.name)}</h1><p class="muted">${r.reason}</p><p class="small">${sessionSummary(sess)}</p>
     <button class="btn big" data-a="start" data-i="${r.sessionIndex}">Start workout</button>${r.offerReset ? '<button class="btn ghost" data-a="startReset">Do a reset session instead</button>' : ''}`;
+  const fu = L.pendingFollowUp(S, today()), tired = ['session', 'comeback'].includes(r.type) ? L.fatigueSignal(S, today(), EX) : null;
   const active = S.body.filter(b => b.status === 'active');
   const upcoming = r.sessionIndex != null && r.type !== 'confirm' ? [1, 2, 3].map(n => sessions[(r.sessionIndex + (r.type === 'session' ? n : n - 1)) % sessions.length]) : [];
   return `<section class="hero">${hero}</section>
+  ${fu ? `<div class="card"><p class="eyebrow">Day after check in</p><p>How do you feel after ${esc(fu.name)} on ${short(fu.date)}?</p><div class="chips">${[['fine', 'Fine'], ['sore', 'Normal muscle soreness'], ['flare', 'Something flared up'], ['skipped', 'Skip']].map(([k, l]) => `<button class="chip" data-a="followUp" data-id="${fu.id}" data-s="${k}">${l}</button>`).join('')}</div></div>` : ''}
+  ${tired ? `<div class="alert">${esc(tired.reason)} A lighter session may help.<button class="link" data-a="startDeload">Start a lighter version</button></div>` : ''}
   ${active.length ? `<button class="alert" data-a="sub" data-k="body">${active.length} active symptom${active.length > 1 ? 's' : ''} recorded in My Body. Tap to review.</button>` : ''}
   <section><div class="quick">
+    <button data-a="say">${mic()} Dictate a log</button><button data-a="adapt">Train Around Me</button>
     <button data-a="logActivity">Log activity</button><button data-a="logWeight">Log weight</button>
     <button data-a="startReset">Reset session</button><button data-a="logActivity" data-type="rest">Rest day</button>
   </div></section>
@@ -105,7 +115,7 @@ function trainView() {
   if (ui.sessionId) return sessionView(ui.sessionId);
   const next = L.nextSessionIndex(S);
   return `<h1>Train</h1><p class="eyebrow">Rolling programme</p><div class="list">${S.programme.sessions.map((s, i) => `<button class="item ${i === next ? 'next' : ''}" data-a="openSession" data-id="${s.id}"><b>${i + 1}. ${esc(s.name)}</b><span>${i === next ? 'Next · ' : ''}${sessionSummary(s)}</span></button>`).join('')}</div>
-  <button class="btn ghost" data-a="startReset">Reset or comeback session</button>
+  <div class="row gap"><button class="btn ghost" data-a="adapt">Train Around Me</button><button class="btn ghost" data-a="startReset">Reset session</button></div>
   <p class="eyebrow">Exercise library</p><div class="list">${EXERCISES.map(e => `<button class="item" data-a="openEx" data-id="${e.id}"><b>${esc(e.name)}</b><span>${e.primary.join(', ')} ${tolBadge(e.id)}${available(e) ? '' : ' <span class="badge warn">Not in this gym</span>'}</span></button>`).join('')}</div>`;
 }
 
@@ -160,8 +170,9 @@ function workoutView() {
   <p class="small"><b>Target</b> ${range(it.target.sets)} sets × ${range(it.target.reps)} reps${e.unilateral ? ' each side' : ''}${bw && !e.optionalLoad ? '' : ' · ' + LOAD_LABEL[e.load === 'bodyweight' ? 'dumbbell' : e.load]}</p>
   <p class="small muted">${last ? `Last time (${short(last.date)}): ${last.sets.map(s => setText(s, e)).join(', ')}` : 'No previous sets logged.'}</p>
   <p class="why">${esc(ui.hint || it.why || '')}</p>
+  ${it.caution && !it.skipped ? `<p class="alert">You flagged your ${esc(it.caution.toLowerCase())} today. Go lighter, or skip this one.</p>` : ''}
   ${it.skipped ? '<p class="alert">Skipped. <button class="link" data-a="unskip">Undo</button></p>' : `<div class="sets">${rows}</div>
-  <div class="row gap wrap"><button class="chip" data-a="addSet">Add set</button>${it.sets.length > 1 ? '<button class="chip" data-a="removeSet">Remove set</button>' : ''}<button class="chip" data-a="swap">Swap</button><button class="chip" data-a="skip">Skip</button><button class="chip ${it.discomfort ? 'warnc' : ''}" data-a="discomfort">${it.discomfort ? 'Discomfort noted' : 'Discomfort'}</button></div>`}
+  <div class="row gap wrap"><button class="chip" data-a="say">${mic()} Dictate</button><button class="chip" data-a="addSet">Add set</button>${it.sets.length > 1 ? '<button class="chip" data-a="removeSet">Remove set</button>' : ''}<button class="chip" data-a="swap">Swap</button><button class="chip" data-a="skip">Skip</button><button class="chip ${it.discomfort ? 'warnc' : ''}" data-a="discomfort">${it.discomfort ? 'Discomfort noted' : 'Discomfort'}</button></div>`}
   <details><summary>Technique and video</summary>
     ${e.cues ? `<p><b>Your cues:</b> ${esc(e.cues)}</p>` : '<p class="small muted">No personal cues saved yet. Add them in the exercise library.</p>'}
     ${it.note ? `<p class="small">${esc(it.note)}</p>` : ''}<p class="small muted">Warm up with light sets first. ${e.tempo}. Leave 2 or 3 reps in reserve. Stop if pain is sharp, worsening or nerve like.</p>${videoLine(e)}</details>
@@ -200,6 +211,16 @@ function adjustReps(it, k) {
 function dayEntries(d) {
   return { workouts: S.workouts.filter(w => w.date === d), acts: S.activities.filter(a => a.date === d), weight: S.weights.find(x => x.date === d) };
 }
+function wellLine(w) {
+  const c = w.checkin || {}, p = w.post || {}, f = w.followUp, bits = [];
+  if (c.mental || c.physical) bits.push(`Before: mind ${c.mental || 'n/a'}, body ${c.physical || 'n/a'}${c.sleep ? ', sleep ' + c.sleep.toLowerCase() : ''}`);
+  if (p.mental || p.physical || p.difficulty) bits.push(`After: mind ${p.mental || 'n/a'}, body ${p.physical || 'n/a'}${p.difficulty ? ', effort ' + p.difficulty + '/10' : ''}`);
+  if (p.symptoms) bits.push(`Symptoms: ${p.symptoms}`);
+  if (f && f.status !== 'skipped') bits.push(`Day after: ${f.status === 'flare' ? `flare, ${[f.side, f.area, f.type].filter(x => x && !/Not app/.test(x)).join(' ').toLowerCase()}` : f.status === 'sore' ? 'normal soreness' : 'fine'}`);
+  if (w.adapted?.length) bits.push(`Adapted: ${w.adapted.join('. ')}`);
+  if (w.deload) bits.push('Lighter session');
+  return bits.map(b => `<span>${esc(b)}</span>`).join('');
+}
 function calendarView() {
   const t = today();
   ui.cal ||= { y: +t.slice(0, 4), m: +t.slice(5, 7), sel: t };
@@ -209,9 +230,10 @@ function calendarView() {
     return `<button data-a="calSel" data-d="${d}" class="${d === sel ? 'sel' : ''} ${d === t ? 'tod' : ''}" aria-label="${fmt(d)}"><b>${+d.slice(8)}</b><span>${marks}</span></button>`; }).join('');
   const e = dayEntries(sel);
   const items = [
-    ...e.workouts.map(w => `<div class="item"><b>${esc(w.name)}${w.kind === 'reset' ? ' (reset)' : ''}</b>${w.items.filter(i => i.sets.some(s => s.done)).map(i => `<span>${esc(EX[i.exId]?.name || i.exId)}: ${i.sets.filter(s => s.done).map(s => setText(s, EX[i.exId] || {})).join(', ')}${i.discomfort ? ` · ${esc(i.discomfort.type)} (${esc(i.discomfort.area)})` : ''}</span>`).join('')}${w.note ? `<span>${esc(w.note)}</span>` : ''}
+    ...e.workouts.map(w => `<div class="item"><b>${esc(w.name)}${w.kind === 'reset' ? ' (reset)' : ''}</b>${w.items.filter(i => i.sets.some(s => s.done)).map(i => `<span>${esc(EX[i.exId]?.name || i.exId)}: ${i.sets.filter(s => s.done).map(s => setText(s, EX[i.exId] || {})).join(', ')}${i.discomfort ? ` · ${esc(i.discomfort.type)} (${esc(i.discomfort.area)})` : ''}</span>`).join('')}${w.note ? `<span>${esc(w.note)}</span>` : ''}${wellLine(w)}
       <div class="row gap"><button class="link" data-a="moveWorkout" data-id="${w.id}">Change date</button><button class="link" data-a="delWorkoutAsk" data-id="${w.id}">Delete</button></div></div>`),
     ...e.acts.map(a => `<button class="item" data-a="editActivity" data-id="${a.id}"><b>${esc(ACT[a.type]?.name || a.type)}</b><span>${[a.duration ? a.duration + ' min' : '', a.distance ? a.distance + ' km' : '', a.intensity, a.notes].filter(Boolean).map(esc).join(' · ') || 'Tap to edit'}</span></button>`),
+    ...S.notes.filter(n => n.date === sel).map(n => `<div class="item"><b>Note</b><span>${esc(n.text)}</span><div class="row gap"><button class="link" data-a="delNote" data-id="${n.id}">Delete</button></div></div>`),
     ...(e.weight ? [`<div class="item"><b>Body weight</b><span>${kg(e.weight.kg)}</span></div>`] : [])
   ];
   return `<h1>Calendar</h1><div class="calh"><button class="link" data-a="calNav" data-d="-1" aria-label="Previous month">‹</button><b>${fmt(`${y}-${String(m).padStart(2, '0')}-01`, { month: 'long', year: 'numeric' })}</b><button class="link" data-a="calNav" data-d="1" aria-label="Next month">›</button></div>
@@ -263,6 +285,7 @@ function profileView() {
     <div class="card">${EQUIPMENT.map(([k, l]) => `<label class="check"><input type="checkbox" data-c="eqItem" data-k="${k}" ${pr.items.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`; }
   if (sub === 'settings') { const st = S.settings; return `${back}<h1>Preferences</h1><div class="card">
     <label class="check"><input type="checkbox" data-c="setting" data-k="autoRest" ${st.autoRest ? 'checked' : ''}><span>Start rest timer after each set</span></label>
+    <label class="check"><input type="checkbox" data-c="setting" data-k="checkin" ${st.checkin !== false ? 'checked' : ''}><span>Offer a quick check in before workouts</span></label>
     <label class="f"><span>Rest after compound sets (seconds)</span><input type="number" inputmode="numeric" data-c="setting" data-k="restCompound" value="${st.restCompound}"></label>
     <label class="f"><span>Rest after isolation sets (seconds)</span><input type="number" inputmode="numeric" data-c="setting" data-k="restIsolation" value="${st.restIsolation}"></label></div>
     <div class="card"><p class="eyebrow">Smallest weight step (kg)</p>${[['barbell', 'Barbell, total'], ['dumbbell', 'Dumbbell, each'], ['machine', 'Machines'], ['cable', 'Cables']].map(([k, l]) => `<label class="f"><span>${l}</span><input type="number" inputmode="decimal" step="any" data-c="incr" data-k="${k}" value="${st.increments[k]}"></label>`).join('')}</div>`; }
@@ -275,7 +298,7 @@ function profileView() {
     ${backs.length ? `<p class="small">Automatic daily snapshots on this device:</p><div class="list">${backs.map(d => `<button class="item" data-a="restoreAsk" data-d="${d}"><b>${fmt(d)}</b><span>Tap to restore</span></button>`).join('')}</div>` : ''}</div>
   ${S.audit.length ? `<details><summary>Change history</summary>${S.audit.slice(0, 20).map(a => `<p class="small muted">${new Date(a.at).toLocaleString('en-GB', { timeZone: L.TZ })}: ${esc(a.what)}</p>`).join('')}</details>` : ''}
   <div class="card"><button class="btn danger" data-a="wipeAsk">Delete all data on this device</button></div>
-  <p class="small muted">Version 0.1 · Phase 1. No account, no server, no AI. Nothing leaves this phone.</p>`;
+  <p class="small muted">Version 0.2. No account, no server, no AI. Nothing leaves this phone.</p>`;
 }
 
 /* ---------- actions ---------- */
@@ -294,6 +317,36 @@ function importObj(obj) {
   openSheet(obj.label || 'Trainer update', `<p class="muted">This will change:</p><ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><p class="small muted">Workout history is never touched. You can reverse this afterwards.</p>`, [{ label: 'Apply update', a: 'applyUpdate' }]);
 }
 
+function beginSession(session, opts) {
+  ui.pendingStart = { session, opts };
+  if (S.settings.checkin === false) return launch(null);
+  openSheet('Quick check in', `<p class="small muted">Optional. Tap what applies, or skip.</p>${picker('Mind', 'mental', ONE5, null)}${picker('Body', 'physical', ONE5, null)}<p class="small muted scale">1 is poor, 5 is excellent</p>${picker('Sleep', 'sleep', ['Poor', 'OK', 'Good'], null)}${picker('Anything sore?', 'areas', BODY_AREAS.filter(a => a !== 'Other'), [], true)}`,
+    [{ label: 'Start workout', a: 'startChecked' }, { label: 'Skip check in', a: 'startNow', cls: 'ghost' }]);
+}
+function launch(checkin) {
+  const { session, opts, adapted } = ui.pendingStart; ui.pendingStart = null;
+  const tired = checkin && ((checkin.physical && +checkin.physical <= 2) || checkin.sleep === 'Poor');
+  const w = L.buildWorkout(S, session, EX, S.settings, 'programme', { ...opts, hold: opts.hold || !!tired });
+  if (checkin) w.checkin = checkin;
+  if (opts.deload) w.deload = true;
+  if (adapted?.length) w.adapted = adapted;
+  for (const it of w.items) { const hit = (EX[it.exId].areas || []).find(a => (checkin?.areas || []).includes(a)); if (hit) it.caution = hit; }
+  startWorkout(w);
+  if (tired && !opts.deload) toast('Holding weights steady today');
+}
+function describe(r) {
+  const day = r.when === -1 ? ' yesterday' : '';
+  if (r.kind === 'set') { const it = curItem(), e = info(it.exId), k = r.index ?? it.sets.findIndex(x => !x.done), cur = it.sets[k] || it.sets[it.sets.length - 1] || {}; const w = r.w ?? cur.w, reps = r.reps ?? cur.reps;
+    return `${e.name}, set ${(k < 0 ? it.sets.length : k) + 1}: ${e.load === 'bodyweight' || !w ? '' : `${+w} kg × `}${reps ?? '?'} reps${r.discomfort ? `. Discomfort: ${[r.discomfort.side, r.discomfort.area].filter(x => !/Not app/.test(x)).join(' ').toLowerCase()}` : ''}`; }
+  if (r.kind === 'addSet') return 'Add another set to this exercise';
+  if (r.kind === 'skip') return 'Skip this exercise';
+  if (r.kind === 'rest') return `Start a rest timer for ${r.seconds >= 60 ? `${Math.floor(r.seconds / 60)} min${r.seconds % 60 ? ' ' + r.seconds % 60 + ' s' : ''}` : r.seconds + ' seconds'}`;
+  if (r.kind === 'weight') return `Body weight${day}: ${r.kg} kg`;
+  if (r.kind === 'activity') return `${ACT[r.type].name}${day}${r.duration ? `, ${r.duration} min` : ''}${r.distance ? `, ${r.distance} km` : ''}${r.intensity ? `, ${r.intensity.toLowerCase()}` : ''}`;
+  if (r.kind === 'discomfort') return `${S.active && ui.inWorkout ? 'Discomfort on this exercise' : 'Note' + day}: ${[r.side, r.area].filter(x => !/Not app/.test(x)).join(' ').toLowerCase()}${r.type !== 'Unspecified' ? ', ' + r.type.toLowerCase() : ''}`;
+  return `Save as a note${day}`;
+}
+
 const A = {
   tab(d) { ui.tab = d.k; ui.sub = ui.exId = ui.sessionId = null; render(); },
   sub(d) { ui.tab = 'profile'; ui.sub = d.k || null; render(); },
@@ -302,10 +355,76 @@ const A = {
   openEx(d) { if (ui.tab !== 'train') { ui.from = ui.tab; ui.tab = 'train'; } ui.exId = d.id; render(); },
   closeSheet,
   setAnchor(d) { S.programme.anchor = { index: +d.i, at: new Date().toISOString() }; ui.sessionId = null; ui.tab = 'today'; toast(`Next session: ${S.programme.sessions[+d.i].name}`); commit(); },
-  start(d) {
-    if (S.active) return A.resume();
-    startWorkout(L.buildWorkout(S, S.programme.sessions[+d.i], EX, S.settings));
+  start(d) { if (S.active) return A.resume(); beginSession(S.programme.sessions[+d.i], {}); },
+  startDeload() { if (S.active) return A.resume(); const i = L.nextSessionIndex(S); if (i == null) return toast('Confirm your next session first'); beginSession(S.programme.sessions[i], { deload: true }); },
+  startChecked() { const c = { mental: picked('mental'), physical: picked('physical'), sleep: picked('sleep'), areas: picked('areas') || [] }; launch(Object.values(c).some(v => v && v.length) ? c : null); },
+  startNow() { launch(null); },
+  pick(d, el) { const box = el.parentElement, on = el.getAttribute('aria-pressed') === 'true'; if (!box.dataset.multi) box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false')); el.setAttribute('aria-pressed', String(!on)); },
+  followUp(d) {
+    const w = S.workouts.find(x => x.id === d.id); if (!w) return;
+    if (d.s !== 'flare') { w.followUp = { status: d.s, at: new Date().toISOString() }; ui.keepScroll = true; commit(); return d.s === 'skipped' ? null : toast('Thanks, noted'); }
+    openSheet('What flared up?', `${select('Where', 'area', BODY_AREAS)}${select('Side', 'side', SIDES, 'Left')}${select('What it feels like', 'type', ['Joint discomfort', 'Sharp pain', 'Nerve like', 'Muscle soreness', 'Unspecified'])}${picker('Compared with yesterday', 'trend', ['Worse', 'Same', 'Easing'], null)}<input type="hidden" name="id" value="${w.id}">
+    <p class="small muted">Exercises from that session that load this area will hold their weight next time. This is a possible link, not a diagnosis. Numbness, weakness or pain that keeps worsening should be checked by a professional. New bladder or bowel problems, numbness between the legs or growing leg weakness with back pain need urgent medical help.</p>`, [{ label: 'Save', a: 'saveFlare' }]);
   },
+  saveFlare() { const f = form(), w = S.workouts.find(x => x.id === f.id); w.followUp = { status: 'flare', area: f.area, side: f.side, type: f.type, trend: picked('trend'), at: new Date().toISOString() }; closeSheet(); commit(); toast('Noted. Affected exercises will hold.'); },
+  adapt() {
+    if (S.active) return A.resume();
+    if (L.nextSessionIndex(S) == null) return toast('Confirm your next session first');
+    openSheet('Train Around Me', `<p class="small muted">Tell me what is different today. Tap, type or dictate. It changes today only, never your programme.</p>
+    <label class="f"><span>In your own words (optional)</span><textarea name="text" rows="2" placeholder="I have only got 20 minutes and my lower back is playing up"></textarea></label>
+    ${picker('Time', 'minutes', [['15', '15 min'], ['20', '20'], ['30', '30'], ['45', '45'], ['60', '60']], null)}${picker('Feeling', 'feeling', [['rough', 'Rough'], ['ok', 'OK'], ['great', 'Great']], null)}
+    ${select('Where', 'place', Object.entries(S.equipment.profiles).map(([k, v]) => [k, v.name]), S.equipment.active)}${picker('Anything sore?', 'areas', BODY_AREAS.filter(a => a !== 'Other'), [], true)}`, [{ label: 'Show me the plan', a: 'adaptPreview' }]);
+  },
+  adaptPreview() {
+    const f = form(), p = parseAdapt(f.text), mins = picked('minutes'), feel = picked('feeling'), ar = picked('areas') || [];
+    if (p.instead) { closeSheet(); toast('Log it when you are done'); return A.logActivity({ type: p.instead }); }
+    const place = p.place && f.place === S.equipment.active ? p.place : f.place;
+    const o = { minutes: mins ? +mins : p.minutes, feeling: feel || p.feeling, areas: [...new Set([...ar, ...(p.areas || [])])], equipment: S.equipment.profiles[place].items };
+    const sess = S.programme.sessions[L.nextSessionIndex(S)], r = L.adaptSession(S, sess, EXERCISES, S.settings, o);
+    ui.adapt = { ...r, areas: o.areas };
+    const understood = [o.minutes ? `${o.minutes} minutes` : '', o.feeling && o.feeling !== 'ok' ? `feeling ${o.feeling}` : '', place !== S.equipment.active ? S.equipment.profiles[place].name.toLowerCase() : '', ...o.areas.map(a => `${a.toLowerCase()} sore`)].filter(Boolean);
+    if (!r.session.items.length) return openSheet('Nothing left to train', `<p class="muted">Every exercise in ${esc(sess.name)} is affected by what you told me. A recovery day, a walk or some gentle mobility is the better call today.</p>`, [{ label: 'Log a recovery activity', a: 'logActivity' }]);
+    openSheet(sess.name, `<p class="small muted">${understood.length ? 'Understood: ' + esc(understood.join(', ')) + '.' : 'Nothing to change, so this is your normal session.'}</p>
+    ${r.changes.length ? `<ul>${r.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+    <div class="list">${r.session.items.map(i => `<div class="item"><b>${esc(EX[i.exId].name)}</b><span>${range(i.sets)} × ${range(i.reps)}</span></div>`).join('')}</div><p class="small muted">About ${r.minutes} minutes including warm ups. Today only.</p>`, [{ label: 'Start this version', a: 'startAdapted' }]);
+  },
+  startAdapted() { const r = ui.adapt; ui.pendingStart = { session: r.session, opts: { hold: r.hold }, adapted: r.changes }; launch(r.areas.length ? { areas: r.areas } : null); },
+  say() {
+    openSheet('Dictate a log', `<p class="small muted">Tap the microphone on your keyboard and speak, or type. For example: ${S.active && ui.inWorkout ? '"62 and a half kilos, 8 reps" or "second set was 8 reps"' : '"did a 45 minute walk this morning" or "weighed 78.6 kilos"'}.</p><label class="f"><span>What happened?</span><textarea name="say" rows="3" autofocus></textarea></label>`, [{ label: 'Log it', a: 'sayParse' }]);
+    setTimeout(() => $sheet.querySelector('textarea')?.focus(), 60);
+  },
+  sayParse() {
+    const text = form().say; if (!text) return toast('Say or type something first');
+    const r = parse(text, { inWorkout: !!(S.active && ui.inWorkout) }); ui.said = r;
+    if (r.kind === 'unknown') return openSheet('Not sure what that was', `<p>"${esc(text)}"</p><p class="muted">${esc(r.ask || 'I could not match that to a set, activity, weight or symptom, and I will not guess.')}</p>`, [{ label: 'Try again', a: 'say' }, { label: 'Save it as a note', a: 'sayNote', cls: 'ghost' }]);
+    openSheet('Log this?', `<p class="muted">"${esc(text)}"</p><p class="stat2">${esc(describe(r))}</p>`, [{ label: 'Confirm', a: 'sayApply' }, ...(r.kind === 'note' ? [] : [{ label: 'Save as a note instead', a: 'sayNote', cls: 'ghost' }])]);
+  },
+  sayNote() { const r = ui.said; S.notes.push({ id: L.uid(), date: L.addDays(today(), r.when || 0), text: r.raw }); closeSheet(); commit(); toast('Note saved'); },
+  sayApply() {
+    const r = ui.said, day = L.addDays(today(), r.when || 0), inW = S.active && ui.inWorkout;
+    if (r.kind === 'set') {
+      const it = curItem(), e = info(it.exId); let k = r.index ?? it.sets.findIndex(x => !x.done);
+      if (r.index != null && r.index >= it.sets.length) return toast(`There is no set ${r.index + 1} yet`);
+      if (k < 0) { const l = it.sets[it.sets.length - 1] || {}; it.sets.push({ w: l.w ?? null, reps: l.reps ?? null, done: false }); k = it.sets.length - 1; }
+      const x = it.sets[k], was = x.done;
+      if (r.w != null) { x.w = r.w; it.sets.forEach((y, j) => { if (j > k && !y.done && y.w == null) y.w = r.w; }); }
+      else if (x.w == null && k > 0) x.w = it.sets[k - 1].w; // same weight as the set before
+      if (r.reps != null) x.reps = r.reps;
+      if (!(x.reps > 0)) return toast('I need the reps for that set');
+      x.done = true; x.at ||= new Date().toISOString(); it.skipped = false;
+      if (r.discomfort) it.discomfort = r.discomfort;
+      if (!was && S.settings.autoRest) ui.rest = Date.now() + (e.kind === 'compound' ? S.settings.restCompound : S.settings.restIsolation) * 1000;
+    } else if (r.kind === 'addSet' && inW) A.addSet();
+    else if (r.kind === 'skip' && inW) curItem().skipped = true;
+    else if (r.kind === 'rest') ui.rest = Date.now() + r.seconds * 1000;
+    else if (r.kind === 'weight') { S.weights = S.weights.filter(x => x.date !== day); S.weights.push({ date: day, kg: r.kg }); }
+    else if (r.kind === 'activity') S.activities.push({ id: L.uid(), loggedAt: new Date().toISOString(), type: r.type, date: day, duration: r.duration ?? null, distance: r.distance ?? null, intensity: r.intensity || '', notes: '' });
+    else if (r.kind === 'discomfort' && inW) curItem().discomfort = { area: r.area, side: r.side, type: r.type, severity: r.severity };
+    else if (r.kind === 'discomfort' || r.kind === 'note') S.notes.push({ id: L.uid(), date: day, text: r.raw });
+    else return toast('That only works during a workout');
+    closeSheet(); ui.keepScroll = true; commit(); toast('Logged');
+  },
+  delNote(d) { S.notes = S.notes.filter(n => n.id !== d.id); ui.keepScroll = true; commit(); },
   startReset() {
     if (S.active) return A.resume();
     const w = L.buildReset(S, RESET_ORDER, EX, S.settings);
@@ -351,11 +470,12 @@ const A = {
   finishAsk() {
     const w = S.active, done = w.items.reduce((n, i) => n + i.sets.filter(s => s.done).length, 0);
     if (!done) return ask('Nothing logged', 'No sets are ticked, so there is nothing to save. Discard this workout?', 'Discard', 'discard');
-    openSheet('Finish workout', `<p class="muted">${done} set${done > 1 ? 's' : ''} logged across ${w.items.filter(i => i.sets.some(s => s.done)).length} exercises. Unticked sets are not saved.</p>${area('Anything worth noting? (optional)', 'note')}`, [{ label: 'Save workout', a: 'finish' }]);
+    openSheet('Finish workout', `<p class="muted">${done} set${done > 1 ? 's' : ''} logged across ${w.items.filter(i => i.sets.some(s => s.done)).length} exercises. Unticked sets are not saved.</p>${picker('Mind now', 'pmental', ONE5, null)}${picker('Body now', 'pphysical', ONE5, null)}${picker('How hard was it? (1 easy, 10 maximal)', 'pdiff', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], null)}${field('Any new or aggravated symptoms? (optional)', 'symptoms')}${area('Anything else worth noting? (optional)', 'note')}`, [{ label: 'Save workout', a: 'finish' }]);
   },
   finish() {
     const w = S.active; if (!w) return closeSheet();
-    const note = form().note || '';
+    const f = form(), note = f.note || '', post = { mental: picked('pmental'), physical: picked('pphysical'), difficulty: picked('pdiff'), symptoms: f.symptoms || '' };
+    if (Object.values(post).some(Boolean)) w.post = post;
     w.items = w.items.map(i => ({ ...i, sets: i.sets.filter(s => s.done) }));
     Object.assign(w, { finishedAt: new Date().toISOString(), date: L.localDate(new Date(w.startedAt)), note });
     delete w.cursor;
@@ -436,7 +556,7 @@ const C = {
   importFile(el) { const f = el.files[0]; if (!f) return; f.text().then(t => importObj(JSON.parse(t))).catch(e => toast(e instanceof SyntaxError ? 'That file is not a valid update' : e.message)); el.value = ''; }
 };
 
-document.addEventListener('click', ev => { const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return; const fn = A[el.dataset.a]; if (fn) { ev.preventDefault(); fn(el.dataset); } });
+document.addEventListener('click', ev => { const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return; const fn = A[el.dataset.a]; if (fn) { ev.preventDefault(); fn(el.dataset, el); } });
 document.addEventListener('change', ev => { const el = ev.target.closest('[data-c]'); if (el && C[el.dataset.c]) C[el.dataset.c](el); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { Store.dailyBackup(S, today()); if (!ui.sheet && !(S.active && ui.inWorkout)) { ui.keepScroll = true; render(); } } });
 

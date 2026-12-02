@@ -28,5 +28,24 @@ All of these are deterministic and covered by `tests/logic.test.mjs`.
 - Familiar exercises only (already logged, or bodyweight), 1 per muscle group, skipping anything paused or marked avoid.
 - About 55% of the last working weight, 1 to 2 sets.
 
+## Check ins and feedback
+- Pre workout check in is optional. Body score of 2 or lower, or poor sleep, holds every weight at last time's level. A mind score alone never changes the session.
+- Sore areas picked at check in flag the exercises that load them. Nothing is removed without the user choosing to skip.
+- Day after check in is asked once, for a session finished in the last 2 days. A flare holds the weight on exercises from that session that load the same area. It is treated as a possible link, never as a cause.
+- Unanswered questions stay unknown. They are never treated as a good result.
+
+## Lighter week
+Offered only when logged data shows it: reps down by 2 or more on at least 2 exercises compared with the time before, or 2 or more flares in 14 days. A lighter session uses about 85% of the usual weight. It is a suggestion the user can ignore.
+
+## Train Around Me
+Changes today's session only. In order:
+1. Leave out exercises that load an area marked sore.
+2. Swap exercises the chosen equipment profile cannot support for one that trains the same muscle, or leave them out.
+3. Feeling rough: lowest set count and no weight increases. Feeling great: highest set count.
+4. Fit the time: lowest set counts, then 2 sets each, then drop isolation work from the end. The first compound lift is kept.
+
+## Dictation
+`js/voice.js` turns one sentence into one entry using fixed rules. If a weight, rep count or exercise is unclear it asks instead of guessing, and every entry is confirmed before saving.
+
 ## Not built yet
-Following day symptom feedback, deloads, readiness check ins and Train Around Me. See `BACKLOG.md`.
+A true microphone button with server side transcription, and the AI trainer. See `BACKLOG.md`.
