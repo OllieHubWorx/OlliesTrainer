@@ -127,7 +127,7 @@ export function buildWorkout(state, session, exIndex, settings, kind = 'programm
     id: uid(), kind, sessionId: session.id, name: session.name, startedAt: new Date().toISOString(), cursor: 0,
     items: session.items.filter(i => exIndex[i.exId]).map(i => {
       const s = suggest(state, exIndex[i.exId], i, settings, opts);
-      return { exId: i.exId, target: { sets: i.sets, reps: i.reps }, note: i.note || '', why: s.why, skipped: false, discomfort: null,
+      return { exId: i.exId, target: { sets: i.sets, reps: i.reps }, note: i.note || '', why: s.why, skipped: false, discomfort: null, ...(i.caution ? { caution: i.caution } : {}),
         sets: Array.from({ length: i.sets[0] }, () => ({ w: s.weight, reps: s.reps, done: false })) };
     })
   };
@@ -198,11 +198,12 @@ export function adaptSession(state, session, exList, settings, o = {}) {
   const paused = id => ['Temporarily paused', 'Avoid for now'].includes(state.exercises[id]?.tolerance);
   const has = e => !o.equipment || e.needs.every(n => o.equipment.includes(n));
   let items = session.items.filter(i => exIndex[i.exId]).map(i => ({ ...i, sets: [...i.sets], reps: [...i.reps] }));
-  items = items.filter(i => { const h = hits(exIndex[i.exId]); if (h.length) changes.push(`Left out ${exIndex[i.exId].name}, as it loads the ${h[0].toLowerCase()}`); return !h.length; });
+  // Sore areas are a warning, not a removal. The user decides per exercise: keep, go lighter or leave out.
+  items.forEach(i => { const h = hits(exIndex[i.exId]); if (h.length) i.caution = h[0]; });
   items = items.flatMap(i => {
     const e = exIndex[i.exId]; if (has(e)) return [i];
     const alt = exList.find(x => x.id !== e.id && has(x) && !paused(x.id) && !hits(x).length && grp(x.primary[0]) === grp(e.primary[0]) && !items.some(j => j.exId === x.id));
-    if (alt) { changes.push(`Swapped ${e.name} for ${alt.name}`); return [{ ...i, exId: alt.id, swappedFrom: e.id }]; }
+    if (alt) { changes.push(`Swapped ${e.name} for ${alt.name}`); const n = { ...i, exId: alt.id, swappedFrom: e.id }; delete n.caution; return [n]; }
     changes.push(`Left out ${e.name}, no equipment for it here`); return [];
   });
   if (o.feeling === 'rough') { items.forEach(i => { i.sets = [i.sets[0], i.sets[0]]; }); changes.push('Fewer sets and no weight increases today'); }
@@ -212,10 +213,18 @@ export function adaptSession(state, session, exList, settings, o = {}) {
     if (over() && items.some(i => i.sets[1] > i.sets[0])) { items.forEach(i => { i.sets = [i.sets[0], i.sets[0]]; }); }
     if (over() && items.some(i => i.sets[1] > 2)) { items.forEach(i => { const n = Math.min(i.sets[1], 2); i.sets = [n, n]; }); changes.push('Trimmed to 2 sets per exercise'); }
     while (over() && items.length > 1) {
-      let k = -1; for (let j = items.length - 1; j >= 0; j--) if (exIndex[items[j].exId].kind === 'isolation') { k = j; break; }
+      let k = -1; for (let j = items.length - 1; j > 0; j--) if (items[j].caution) { k = j; break; } // flagged work goes first
+      if (k < 0) for (let j = items.length - 1; j >= 0; j--) if (exIndex[items[j].exId].kind === 'isolation') { k = j; break; }
       if (k < 0) k = items.length - 1;
       changes.push(`Left out ${exIndex[items[k].exId].name} to fit ${o.minutes} minutes`); items.splice(k, 1);
     }
   }
   return { session: { ...session, items }, changes, minutes: Math.round(estSeconds(items, exIndex, settings) / 60), hold: o.feeling === 'rough' };
+}
+
+// "Go lighter" on a flagged exercise: about 80% on every set not yet done.
+export function lighten(item, inc) {
+  item.sets.forEach(x => { if (!x.done && x.w > 0) x.w = Math.max(inc, roundTo(x.w * 0.8, inc)); });
+  item.lightened = true;
+  return item;
 }

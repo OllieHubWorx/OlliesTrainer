@@ -39,10 +39,10 @@ Offered only when logged data shows it: reps down by 2 or more on at least 2 exe
 
 ## Train Around Me
 Changes today's session only. In order:
-1. Leave out exercises that load an area marked sore.
+1. Flag exercises that load an area marked sore. The user chooses per exercise: leave out, go lighter (about 80% on remaining sets) or keep. Undecided ones ask again during the workout.
 2. Swap exercises the chosen equipment profile cannot support for one that trains the same muscle, or leave them out.
 3. Feeling rough: lowest set count and no weight increases. Feeling great: highest set count.
-4. Fit the time: lowest set counts, then 2 sets each, then drop isolation work from the end. The first compound lift is kept.
+4. Fit the time: lowest set counts, then 2 sets each, then drop flagged exercises, then isolation work, from the end. The first compound lift is kept.
 
 ## Dictation
 `js/voice.js` turns one sentence into one entry using fixed rules. If a weight, rep count or exercise is unclear it asks instead of guessing, and every entry is confirmed before saving.

@@ -96,16 +96,16 @@ function todayView() {
   const fu = L.pendingFollowUp(S, today()), tired = ['session', 'comeback'].includes(r.type) ? L.fatigueSignal(S, today(), EX) : null;
   const active = S.body.filter(b => b.status === 'active');
   const upcoming = r.sessionIndex != null && r.type !== 'confirm' ? [1, 2, 3].map(n => sessions[(r.sessionIndex + (r.type === 'session' ? n : n - 1)) % sessions.length]) : [];
-  return `<section class="hero">${hero}</section>
+  return `<div class="cols"><div><section class="hero">${hero}</section>
   ${fu ? `<div class="card"><p class="eyebrow">Day after check in</p><p>How do you feel after ${esc(fu.name)} on ${short(fu.date)}?</p><div class="chips">${[['fine', 'Fine'], ['sore', 'Normal muscle soreness'], ['flare', 'Something flared up'], ['skipped', 'Skip']].map(([k, l]) => `<button class="chip" data-a="followUp" data-id="${fu.id}" data-s="${k}">${l}</button>`).join('')}</div></div>` : ''}
   ${tired ? `<div class="alert">${esc(tired.reason)} A lighter session may help.<button class="link" data-a="startDeload">Start a lighter version</button></div>` : ''}
   ${active.length ? `<button class="alert" data-a="sub" data-k="body">${active.length} active symptom${active.length > 1 ? 's' : ''} recorded in My Body. Tap to review.</button>` : ''}
-  <section><div class="quick">
+  </div><div><section><div class="quick">
     <button data-a="say">${mic()} Dictate a log</button><button data-a="adapt">Train Around Me</button>
     <button data-a="logActivity">Log activity</button><button data-a="logWeight">Log weight</button>
     <button data-a="startReset">Reset session</button><button data-a="logActivity" data-type="rest">Rest day</button>
   </div></section>
-  ${upcoming.length ? `<details><summary>Coming up</summary><div class="list">${upcoming.map(s => `<div class="item"><b>${esc(s.name)}</b><span>${sessionSummary(s)}</span></div>`).join('')}</div><p class="small muted">Rolling order, not fixed weekdays.</p></details>` : ''}`;
+  ${upcoming.length ? `<details><summary>Coming up</summary><div class="list">${upcoming.map(s => `<div class="item"><b>${esc(s.name)}</b><span>${sessionSummary(s)}</span></div>`).join('')}</div><p class="small muted">Rolling order, not fixed weekdays.</p></details>` : ''}</div></div>`;
 }
 
 function tolBadge(id) { const t = S.exercises[id]?.tolerance; return t && t !== 'Not set' ? `<span class="badge ${/paused|Avoid/.test(t) ? 'warn' : ''}">${esc(t)}</span>` : ''; }
@@ -114,9 +114,9 @@ function trainView() {
   if (ui.exId) return exerciseView(ui.exId);
   if (ui.sessionId) return sessionView(ui.sessionId);
   const next = L.nextSessionIndex(S);
-  return `<h1>Train</h1><p class="eyebrow">Rolling programme</p><div class="list">${S.programme.sessions.map((s, i) => `<button class="item ${i === next ? 'next' : ''}" data-a="openSession" data-id="${s.id}"><b>${i + 1}. ${esc(s.name)}</b><span>${i === next ? 'Next · ' : ''}${sessionSummary(s)}</span></button>`).join('')}</div>
+  return `<h1>Train</h1><div class="cols"><div><p class="eyebrow">Rolling programme</p><div class="list">${S.programme.sessions.map((s, i) => `<button class="item ${i === next ? 'next' : ''}" data-a="openSession" data-id="${s.id}"><b>${i + 1}. ${esc(s.name)}</b><span>${i === next ? 'Next · ' : ''}${sessionSummary(s)}</span></button>`).join('')}</div>
   <div class="row gap"><button class="btn ghost" data-a="adapt">Train Around Me</button><button class="btn ghost" data-a="startReset">Reset session</button></div>
-  <p class="eyebrow">Exercise library</p><div class="list">${EXERCISES.map(e => `<button class="item" data-a="openEx" data-id="${e.id}"><b>${esc(e.name)}</b><span>${e.primary.join(', ')} ${tolBadge(e.id)}${available(e) ? '' : ' <span class="badge warn">Not in this gym</span>'}</span></button>`).join('')}</div>`;
+  </div><div><p class="eyebrow">Exercise library</p><div class="list">${EXERCISES.map(e => `<button class="item" data-a="openEx" data-id="${e.id}"><b>${esc(e.name)}</b><span>${e.primary.join(', ')} ${tolBadge(e.id)}${available(e) ? '' : ' <span class="badge warn">Not in this gym</span>'}</span></button>`).join('')}</div></div></div>`;
 }
 
 function sessionView(id) {
@@ -165,19 +165,19 @@ function workoutView() {
   return `<div class="wk">
   <header class="wkh"><button class="link" data-a="minimise">‹ Close</button><span class="small muted">${doneCount} of ${n} done</span><button class="link strong" data-a="finishAsk">Finish</button></header>
   <div class="dots">${w.items.map((x, i) => `<button data-a="goto" data-i="${i}" class="${i === w.cursor ? 'cur' : ''} ${x.skipped ? 'skip' : x.sets.every(s => s.done) && x.sets.length ? 'ok' : ''}" aria-label="Exercise ${i + 1}"></button>`).join('')}</div>
-  <p class="eyebrow">Exercise ${w.cursor + 1} of ${n}${it.swappedFrom ? ' · swapped' : ''}</p>
+  <div class="wkg"><div class="wa"><p class="eyebrow">Exercise ${w.cursor + 1} of ${n}${it.swappedFrom ? ' · swapped' : ''}</p>
   <h1>${esc(e.name)}</h1>
   <p class="small"><b>Target</b> ${range(it.target.sets)} sets × ${range(it.target.reps)} reps${e.unilateral ? ' each side' : ''}${bw && !e.optionalLoad ? '' : ' · ' + LOAD_LABEL[e.load === 'bodyweight' ? 'dumbbell' : e.load]}</p>
   <p class="small muted">${last ? `Last time (${short(last.date)}): ${last.sets.map(s => setText(s, e)).join(', ')}` : 'No previous sets logged.'}</p>
   <p class="why">${esc(ui.hint || it.why || '')}</p>
-  ${it.caution && !it.skipped ? `<p class="alert">You flagged your ${esc(it.caution.toLowerCase())} today. Go lighter, or skip this one.</p>` : ''}
-  ${it.skipped ? '<p class="alert">Skipped. <button class="link" data-a="unskip">Undo</button></p>' : `<div class="sets">${rows}</div>
+  ${it.caution && !it.skipped ? `<div class="alert"><b>Your ${esc(it.caution.toLowerCase())} is sore and this exercise loads it.</b> Best to stay off it today, but it is your call.<div class="row gap wrap opts"><button class="chip" data-a="skip">Leave it out</button>${it.sets.some(x => !x.done && x.w > 0) && !it.lightened ? '<button class="chip" data-a="lighter">Go lighter</button>' : ''}<button class="chip" data-a="keepAsIs">Keep as planned</button></div></div>` : ''}
+  </div><div class="wb">${it.skipped ? '<p class="alert">Skipped. <button class="link" data-a="unskip">Undo</button></p>' : `<div class="sets">${rows}</div>
   <div class="row gap wrap"><button class="chip" data-a="say">${mic()} Dictate</button><button class="chip" data-a="addSet">Add set</button>${it.sets.length > 1 ? '<button class="chip" data-a="removeSet">Remove set</button>' : ''}<button class="chip" data-a="swap">Swap</button><button class="chip" data-a="skip">Skip</button><button class="chip ${it.discomfort ? 'warnc' : ''}" data-a="discomfort">${it.discomfort ? 'Discomfort noted' : 'Discomfort'}</button></div>`}
-  <details><summary>Technique and video</summary>
+  </div><details class="wc"><summary>Technique and video</summary>
     ${e.cues ? `<p><b>Your cues:</b> ${esc(e.cues)}</p>` : '<p class="small muted">No personal cues saved yet. Add them in the exercise library.</p>'}
     ${it.note ? `<p class="small">${esc(it.note)}</p>` : ''}<p class="small muted">Warm up with light sets first. ${e.tempo}. Leave 2 or 3 reps in reserve. Stop if pain is sharp, worsening or nerve like.</p>${videoLine(e)}</details>
-  <div class="wknav"><button class="btn ghost" data-a="goto" data-i="${w.cursor - 1}" ${w.cursor === 0 ? 'disabled' : ''}>Previous</button>${w.cursor === n - 1 ? '<button class="btn" data-a="finishAsk">Finish workout</button>' : `<button class="btn" data-a="goto" data-i="${w.cursor + 1}">Next exercise</button>`}</div>
-  <div id="rest" class="rest ${ui.rest ? 'on' : ''}"><span id="restT"></span><button class="link" data-a="restAdd">+30s</button><button class="link" data-a="restStop">Skip rest</button></div>
+  <div class="wknav wd"><button class="btn ghost" data-a="goto" data-i="${w.cursor - 1}" ${w.cursor === 0 ? 'disabled' : ''}>Previous</button>${w.cursor === n - 1 ? '<button class="btn" data-a="finishAsk">Finish workout</button>' : `<button class="btn" data-a="goto" data-i="${w.cursor + 1}">Next exercise</button>`}</div></div>
+  <div id="rest" class="restbar ${ui.rest ? 'on' : ''}"><span id="restT"></span><button class="link" data-a="restAdd">+30s</button><button class="link" data-a="restStop">Skip rest</button></div>
   </div>`;
 }
 
@@ -236,11 +236,11 @@ function calendarView() {
     ...S.notes.filter(n => n.date === sel).map(n => `<div class="item"><b>Note</b><span>${esc(n.text)}</span><div class="row gap"><button class="link" data-a="delNote" data-id="${n.id}">Delete</button></div></div>`),
     ...(e.weight ? [`<div class="item"><b>Body weight</b><span>${kg(e.weight.kg)}</span></div>`] : [])
   ];
-  return `<h1>Calendar</h1><div class="calh"><button class="link" data-a="calNav" data-d="-1" aria-label="Previous month">‹</button><b>${fmt(`${y}-${String(m).padStart(2, '0')}-01`, { month: 'long', year: 'numeric' })}</b><button class="link" data-a="calNav" data-d="1" aria-label="Next month">›</button></div>
+  return `<h1>Calendar</h1><div class="cols"><div><div class="calh"><button class="link" data-a="calNav" data-d="-1" aria-label="Previous month">‹</button><b>${fmt(`${y}-${String(m).padStart(2, '0')}-01`, { month: 'long', year: 'numeric' })}</b><button class="link" data-a="calNav" data-d="1" aria-label="Next month">›</button></div>
   <div class="cal"><em>M</em><em>T</em><em>W</em><em>T</em><em>F</em><em>S</em><em>S</em>${grid}</div>
   <p class="small muted legend"><i class="m lift"></i> Strength <i class="m act"></i> Activity <i class="m rest"></i> Rest logged</p>
-  <p class="eyebrow">${fmt(sel)}</p>${items.length ? `<div class="list">${items.join('')}</div>` : `<p class="muted">${sel > t ? 'Nothing planned.' : 'No data for this day.'}</p>`}
-  <div class="row gap"><button class="btn ghost" data-a="logActivity" data-date="${sel}">Add activity</button><button class="btn ghost" data-a="logWeight" data-date="${sel}">Add weight</button></div>`;
+  </div><div><p class="eyebrow">${fmt(sel)}</p>${items.length ? `<div class="list">${items.join('')}</div>` : `<p class="muted">${sel > t ? 'Nothing planned.' : 'No data for this day.'}</p>`}
+  <div class="row gap"><button class="btn ghost" data-a="logActivity" data-date="${sel}">Add activity</button><button class="btn ghost" data-a="logWeight" data-date="${sel}">Add weight</button></div></div></div>`;
 }
 
 /* ---------- progress ---------- */
@@ -298,7 +298,7 @@ function profileView() {
     ${backs.length ? `<p class="small">Automatic daily snapshots on this device:</p><div class="list">${backs.map(d => `<button class="item" data-a="restoreAsk" data-d="${d}"><b>${fmt(d)}</b><span>Tap to restore</span></button>`).join('')}</div>` : ''}</div>
   ${S.audit.length ? `<details><summary>Change history</summary>${S.audit.slice(0, 20).map(a => `<p class="small muted">${new Date(a.at).toLocaleString('en-GB', { timeZone: L.TZ })}: ${esc(a.what)}</p>`).join('')}</details>` : ''}
   <div class="card"><button class="btn danger" data-a="wipeAsk">Delete all data on this device</button></div>
-  <p class="small muted">Version 0.2. No account, no server, no AI. Nothing leaves this phone.</p>`;
+  <p class="small muted">Version 0.3. No account, no server, no AI. Nothing leaves this phone.</p>`;
 }
 
 /* ---------- actions ---------- */
@@ -324,13 +324,17 @@ function beginSession(session, opts) {
     [{ label: 'Start workout', a: 'startChecked' }, { label: 'Skip check in', a: 'startNow', cls: 'ghost' }]);
 }
 function launch(checkin) {
-  const { session, opts, adapted } = ui.pendingStart; ui.pendingStart = null;
+  const { session, opts, adapted, choices = {} } = ui.pendingStart; ui.pendingStart = null;
   const tired = checkin && ((checkin.physical && +checkin.physical <= 2) || checkin.sleep === 'Poor');
   const w = L.buildWorkout(S, session, EX, S.settings, 'programme', { ...opts, hold: opts.hold || !!tired });
   if (checkin) w.checkin = checkin;
   if (opts.deload) w.deload = true;
   if (adapted?.length) w.adapted = adapted;
-  for (const it of w.items) { const hit = (EX[it.exId].areas || []).find(a => (checkin?.areas || []).includes(a)); if (hit) it.caution = hit; }
+  for (const it of w.items) {
+    const hit = (EX[it.exId].areas || []).find(a => (checkin?.areas || []).includes(a));
+    if (choices[it.exId]) { if (choices[it.exId] === 'light') { L.lighten(it, S.settings.increments[EX[it.exId].load] || 2.5); it.why = 'About 80% today, as you chose to go lighter.'; } delete it.caution; } // already decided in the preview
+    else if (hit && !it.caution) it.caution = hit;
+  }
   startWorkout(w);
   if (tired && !opts.deload) toast('Holding weights steady today');
 }
@@ -386,9 +390,19 @@ const A = {
     if (!r.session.items.length) return openSheet('Nothing left to train', `<p class="muted">Every exercise in ${esc(sess.name)} is affected by what you told me. A recovery day, a walk or some gentle mobility is the better call today.</p>`, [{ label: 'Log a recovery activity', a: 'logActivity' }]);
     openSheet(sess.name, `<p class="small muted">${understood.length ? 'Understood: ' + esc(understood.join(', ')) + '.' : 'Nothing to change, so this is your normal session.'}</p>
     ${r.changes.length ? `<ul>${r.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
-    <div class="list">${r.session.items.map(i => `<div class="item"><b>${esc(EX[i.exId].name)}</b><span>${range(i.sets)} × ${range(i.reps)}</span></div>`).join('')}</div><p class="small muted">About ${r.minutes} minutes including warm ups. Today only.</p>`, [{ label: 'Start this version', a: 'startAdapted' }]);
+    <div class="list">${r.session.items.map((i, n) => `<div class="item"><b>${esc(EX[i.exId].name)}</b><span>${range(i.sets)} × ${range(i.reps)}</span>${i.caution ? `<span class="warnt">Loads your ${esc(i.caution.toLowerCase())}. Best to stay off it today.</span>${picker('', 'c' + n, [['out', 'Leave out'], ['light', 'Go lighter'], ['keep', 'Keep']], null)}` : ''}</div>`).join('')}</div><p class="small muted">About ${r.minutes} minutes including warm ups, before anything you leave out. Flagged exercises you do not decide on now will ask again during the workout. Today only.</p>`, [{ label: 'Start this version', a: 'startAdapted' }]);
   },
-  startAdapted() { const r = ui.adapt; ui.pendingStart = { session: r.session, opts: { hold: r.hold }, adapted: r.changes }; launch(r.areas.length ? { areas: r.areas } : null); },
+  startAdapted() {
+    const r = ui.adapt, changes = [...r.changes], choices = {};
+    const items = r.session.items.filter((i, n) => { if (!i.caution) return true; const c = picked('c' + n);
+      if (c === 'out') { changes.push(`Left out ${EX[i.exId].name}, ${i.caution.toLowerCase()} sore`); return false; }
+      if (c) choices[i.exId] = c;
+      if (c === 'light') changes.push(`Went lighter on ${EX[i.exId].name}`);
+      return true; });
+    if (!items.length) return toast('Nothing left. Keep at least 1 exercise, or take a recovery day.');
+    ui.pendingStart = { session: { ...r.session, items }, opts: { hold: r.hold }, adapted: changes, choices };
+    launch(r.areas.length ? { areas: r.areas } : null);
+  },
   say() {
     openSheet('Dictate a log', `<p class="small muted">Tap the microphone on your keyboard and speak, or type. For example: ${S.active && ui.inWorkout ? '"62 and a half kilos, 8 reps" or "second set was 8 reps"' : '"did a 45 minute walk this morning" or "weighed 78.6 kilos"'}.</p><label class="f"><span>What happened?</span><textarea name="say" rows="3" autofocus></textarea></label>`, [{ label: 'Log it', a: 'sayParse' }]);
     setTimeout(() => $sheet.querySelector('textarea')?.focus(), 60);
@@ -446,6 +460,8 @@ const A = {
   addSet() { const it = curItem(), l = it.sets[it.sets.length - 1] || {}; it.sets.push({ w: l.w ?? null, reps: l.reps ?? it.target.reps[0], done: false }); ui.keepScroll = true; commit(); },
   removeSet() { curItem().sets.pop(); ui.keepScroll = true; commit(); },
   skip() { curItem().skipped = true; commit(); },
+  lighter() { const it = curItem(); L.lighten(it, S.settings.increments[info(it.exId).load] || 2.5); ui.hint = 'Dropped to about 80%. Stop if it complains.'; ui.keepScroll = true; commit(); },
+  keepAsIs() { const it = curItem(); it.cautionSeen = it.caution; delete it.caution; ui.keepScroll = true; commit(); },
   unskip() { curItem().skipped = false; commit(); },
   restAdd() { if (ui.rest) ui.rest += 30000; },
   restStop() { ui.rest = null; document.getElementById('rest')?.classList.remove('on'); },

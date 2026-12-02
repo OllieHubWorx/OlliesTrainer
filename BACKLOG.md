@@ -11,7 +11,7 @@
 - Weekly and daily calendar views. Editing the sets of a finished workout.
 - Custom exercises, and renaming or reordering sessions.
 - Browser walk through tests are run by hand and are not yet in the repository.
-- Not yet tested on a real iPhone: install, icon appearance, offline behaviour.
+- Not yet tested on a real iPhone: install, icon appearance, offline behaviour. iPhone Duo layouts were tested at approximate screen sizes only and need checking on the device, open and closed.
 
 ## Later phases
 - Sleep duration at check in. Rehabilitation checklist with reminders.

@@ -25,3 +25,9 @@ Lime on carbon and carbon on lime both pass WCAG AA for text.
 - Touch targets: 44px minimum.
 - List items: card surface, 14px radius. Sheets slide up from the bottom for forms.
 - Dark mode only. Motion is short and respects reduced motion.
+
+## Screen sizes
+- Under 372px wide (iPhone Duo outer display, small phones): tighter padding and smaller steppers. Touch targets stay at 44px.
+- 372px to 679px: the standard single column iPhone layout.
+- 680px and wider (iPhone Duo inner display, iPad, Mac): 2 equal columns with a 44px gap, so a centre fold falls in the gap and not through content.
+- Breakpoints are based on width only, so the layout follows the device as it folds, unfolds or rotates.

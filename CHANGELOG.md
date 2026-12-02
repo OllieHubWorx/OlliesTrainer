@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0, 2 December 2026
+- Sore areas are now a warning with choices, not an automatic removal. In Train Around Me and during the workout: leave it out, go lighter (about 80%) or keep as planned.
+- When time is short, flagged exercises are the first to be trimmed.
+- Layouts for iPhone Duo: tighter spacing on the small outer display, 2 equal columns on the large inner display so the fold sits in the gap. Works when folding mid workout. Orientation is no longer locked to portrait.
+- Fixed: the "Rest logged" marker was missing from the calendar legend.
+
 ## 0.2.0, 2 December 2026
 Phase 2, the parts that need no server.
 - Dictate a log: speak or type a set, activity, body weight, rest timer or symptom. Uses the iPhone keyboard microphone. Every entry is confirmed first and nothing unclear is guessed.
