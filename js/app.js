@@ -13,6 +13,9 @@ const today = () => L.localDate();
 Store.dailyBackup(S, today());
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 
+function applyTheme() { const light = S.settings.theme === 'light'; document.documentElement.dataset.theme = light ? 'light' : 'dark'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#F4F5F1' : '#101210'); }
+applyTheme();
+
 /* ---------- helpers ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dt = iso => new Date(iso + 'T12:00:00Z');
@@ -56,7 +59,7 @@ function render() {
 function shell() {
   const tabs = [['today', 'Today'], ['train', 'Train'], ['calendar', 'Calendar'], ['progress', 'Progress'], ['profile', 'Profile']];
   const view = { today: todayView, train: trainView, calendar: calendarView, progress: progressView, profile: profileView }[ui.tab]();
-  return `<header class="top"><img src="icons/wordmark.png" alt="Ollie's Trainer" height="34"><span class="muted small">${fmt(today(), { weekday: 'short', day: 'numeric', month: 'short' })}</span></header>
+  return `<header class="top"><img src="icons/wordmark.png" alt="Ollie's Trainer" height="34"><span class="r"><span class="muted small">${fmt(today(), { weekday: 'short', day: 'numeric', month: 'short' })}</span><button class="themebtn" data-a="theme" aria-label="Switch to ${S.settings.theme === 'light' ? 'dark' : 'light'} mode">${S.settings.theme === 'light' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>' : icon('today')}</button></span></header>
   <main>${view}</main>
   <nav class="tabs">${tabs.map(([k, l]) => `<button data-a="tab" data-k="${k}" class="${ui.tab === k ? 'on' : ''}" ${ui.tab === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
 }
@@ -259,7 +262,7 @@ function progressView() {
   return `<h1>Progress</h1>
   <div class="card"><p class="eyebrow">Body weight</p>${ws.length ? `<p class="stat">${kg(ws[ws.length - 1].kg)} <span class="small muted">${short(ws[ws.length - 1].date)}${S.goal.targetWeight ? ' · target ' + esc(S.goal.targetWeight) : ''}</span></p>${spark(ws.slice(-30).map(x => x.kg))}` : '<p class="muted">No weigh ins yet.</p>'}<button class="btn ghost" data-a="logWeight">Log weight</button></div>
   <div class="card"><p class="eyebrow">Strength sessions, last 4 weeks</p><div class="bars">${weeks.map((n, i) => `<div><i style="height:${8 + n * 12}px"></i><b>${n}</b><span>${i === 3 ? 'This wk' : `${3 - i} wk ago`}</span></div>`).join('')}</div><p class="small muted">Activity logged in the last 7 days: ${mins} min. Rest days are never counted against you.</p></div>
-  <p class="eyebrow">Latest by exercise</p>${exRows.length ? `<div class="list">${exRows.map(({ e, last }) => `<button class="item" data-a="openEx" data-id="${e.id}"><b>${esc(e.name)}</b><span>${short(last.date)}: ${last.sets.map(s => setText(s, e)).join(', ')}</span></button>`).join('')}</div>` : '<p class="muted">Trends appear here once you have logged real sessions. Nothing is estimated or made up.</p>'}`;
+  <p class="eyebrow">Latest by exercise</p>${exRows.length ? `<div class="list g2">${exRows.map(({ e, last }) => `<button class="item" data-a="openEx" data-id="${e.id}"><b>${esc(e.name)}</b><span>${short(last.date)}: ${last.sets.map(s => setText(s, e)).join(', ')}</span></button>`).join('')}</div>` : '<p class="muted">Trends appear here once you have logged real sessions. Nothing is estimated or made up.</p>'}`;
 }
 
 /* ---------- profile ---------- */
@@ -267,7 +270,7 @@ function profileView() {
   const sub = ui.sub;
   if (!sub) {
     const rows = [['me', 'Profile and goal', S.goal.name || 'Your details and current goal'], ['body', 'My Body', `${S.body.length} record${S.body.length === 1 ? '' : 's'}`], ['guidance', 'Professional guidance', `${S.guidance.filter(g => g.status === 'current').length} current`], ['equipment', 'Equipment', S.equipment.profiles[S.equipment.active].name], ['settings', 'Preferences', 'Rest timers and weight increments'], ['data', 'Data and backups', 'Import, export, restore']];
-    return `<h1>Profile</h1><div class="list">${rows.map(([k, l, d]) => `<button class="item" data-a="sub" data-k="${k}"><b>${l}</b><span>${esc(d)}</span></button>`).join('')}</div>
+    return `<h1>Profile</h1><div class="list g2">${rows.map(([k, l, d]) => `<button class="item" data-a="sub" data-k="${k}"><b>${l}</b><span>${esc(d)}</span></button>`).join('')}</div>
     <p class="small muted">Everything is stored on this device only. Export a backup regularly.</p>`;
   }
   const back = '<button class="back" data-a="sub" data-k="">‹ Profile</button>';
@@ -298,7 +301,7 @@ function profileView() {
     ${backs.length ? `<p class="small">Automatic daily snapshots on this device:</p><div class="list">${backs.map(d => `<button class="item" data-a="restoreAsk" data-d="${d}"><b>${fmt(d)}</b><span>Tap to restore</span></button>`).join('')}</div>` : ''}</div>
   ${S.audit.length ? `<details><summary>Change history</summary>${S.audit.slice(0, 20).map(a => `<p class="small muted">${new Date(a.at).toLocaleString('en-GB', { timeZone: L.TZ })}: ${esc(a.what)}</p>`).join('')}</details>` : ''}
   <div class="card"><button class="btn danger" data-a="wipeAsk">Delete all data on this device</button></div>
-  <p class="small muted">Version 0.3. No account, no server, no AI. Nothing leaves this phone.</p>`;
+  <p class="small muted">Version 0.4. No account, no server, no AI. Nothing leaves this phone.</p>`;
 }
 
 /* ---------- actions ---------- */
@@ -358,6 +361,7 @@ const A = {
   openSession(d) { ui.sessionId = d.id; render(); },
   openEx(d) { if (ui.tab !== 'train') { ui.from = ui.tab; ui.tab = 'train'; } ui.exId = d.id; render(); },
   closeSheet,
+  theme() { S.settings.theme = S.settings.theme === 'light' ? 'dark' : 'light'; applyTheme(); ui.keepScroll = true; commit(); },
   setAnchor(d) { S.programme.anchor = { index: +d.i, at: new Date().toISOString() }; ui.sessionId = null; ui.tab = 'today'; toast(`Next session: ${S.programme.sessions[+d.i].name}`); commit(); },
   start(d) { if (S.active) return A.resume(); beginSession(S.programme.sessions[+d.i], {}); },
   startDeload() { if (S.active) return A.resume(); const i = L.nextSessionIndex(S); if (i == null) return toast('Confirm your next session first'); beginSession(S.programme.sessions[i], { deload: true }); },
@@ -548,7 +552,7 @@ const A = {
   delGuide(d) { S.guidance = S.guidance.filter(x => x.id !== d.id); closeSheet(); commit(); },
   importPaste() { const t = document.getElementById('importText').value.trim(); if (!t) return toast('Paste an update first'); try { importObj(JSON.parse(t)); } catch (e) { toast(e instanceof SyntaxError ? 'That text is not a valid update' : e.message); } },
   applyUpdate() { Store.applyUpdate(S, ui.pending, L.uid, today()); ui.pending = null; closeSheet(); commit(); toast('Update applied'); },
-  applyBackup() { Store.dailyBackup(S, today()); S = Store.migrate(ui.pending.state); ui.pending = null; ui.inWorkout = false; closeSheet(); commit(); toast('Backup restored'); },
+  applyBackup() { Store.dailyBackup(S, today()); S = Store.migrate(ui.pending.state); ui.pending = null; ui.inWorkout = false; applyTheme(); closeSheet(); commit(); toast('Backup restored'); },
   undoAsk() { ask('Reverse last update?', `This puts your profile, My Body, guidance and exercise notes back to how they were before "${S.undo.label}". Workout history is not affected.`, 'Reverse it', 'undo'); },
   undo() { Store.undoUpdate(S); closeSheet(); commit(); toast('Update reversed'); },
   export() {

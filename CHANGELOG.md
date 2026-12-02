@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0, 2 December 2026
+- Light and dark mode switch in the header. Dark stays the default.
+- Tuned for iPhone Duo from real screenshots: the open display held upright now gets the 2 column layout, and the outer display gets the compact spacing.
+- Profile and Progress lists use 2 columns on wide screens.
+
 ## 0.3.0, 2 December 2026
 - Sore areas are now a warning with choices, not an automatic removal. In Train Around Me and during the workout: leave it out, go lighter (about 80%) or keep as planned.
 - When time is short, flagged exercises are the first to be trimmed.

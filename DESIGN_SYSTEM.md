@@ -24,10 +24,10 @@ Lime on carbon and carbon on lime both pass WCAG AA for text.
 - Primary button: lime, 50px tall minimum, 60px for the main action.
 - Touch targets: 44px minimum.
 - List items: card surface, 14px radius. Sheets slide up from the bottom for forms.
-- Dark mode only. Motion is short and respects reduced motion.
+- Dark mode by default, with a light mode switch in the header. In light mode, green text uses #3C6500 for contrast and the wordmark sits on a black chip, because the logo is drawn for a dark background. Motion is short and respects reduced motion.
 
 ## Screen sizes
-- Under 372px wide (iPhone Duo outer display, small phones): tighter padding and smaller steppers. Touch targets stay at 44px.
-- 372px to 679px: the standard single column iPhone layout.
-- 680px and wider (iPhone Duo inner display, iPad, Mac): 2 equal columns with a 44px gap, so a centre fold falls in the gap and not through content.
+- 380px wide and under (iPhone Duo outer display at about 373px, small phones): tighter padding and smaller steppers. Touch targets stay at 44px.
+- 381px to 599px: the standard single column iPhone layout.
+- 600px and wider (iPhone Duo inner display, about 670px upright and 870px on its side, iPad, Mac): 2 equal columns with a 44px gap, so a centre fold falls in the gap and not through content.
 - Breakpoints are based on width only, so the layout follows the device as it folds, unfolds or rotates.
