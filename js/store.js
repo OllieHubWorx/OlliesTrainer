@@ -37,6 +37,7 @@ export function migrate(s) {
   set.restCompound = num(set.restCompound, 120, 0, 900); set.restIsolation = num(set.restIsolation, 75, 0, 900);
   for (const k of Object.keys(b.settings.increments)) set.increments[k] = num(set.increments[k], b.settings.increments[k], 0.1, 50);
   set.theme = set.theme === 'light' ? 'light' : 'dark';
+  set.lengthUnit = set.lengthUnit === 'in' ? 'in' : 'cm';
   for (const k of ['workouts', 'activities', 'weights', 'notes', 'measurements', 'body', 'guidance', 'rehab', 'rehabLog', 'audit', 'customExercises']) if (!Array.isArray(out[k])) out[k] = [];
   out.customExercises = out.customExercises.map(x => cleanCustom(x, x?.id)).filter(Boolean);
   for (const e of Object.values(out.exercises || {})) if (e && 'videoUrl' in e) e.videoUrl = safeUrl(e.videoUrl);

@@ -118,3 +118,6 @@ export const VIDEOS = {
   'bird-dog': yt('LaLKNS7mxrk', 'Bird Dog Exercise for Beginners', 'Margaret Martin, Physical Therapist')
 };
 export const LOADS = [['barbell', 'Barbell, total weight'], ['dumbbell', 'Dumbbells, weight each'], ['machine', 'Machine'], ['cable', 'Cable'], ['bodyweight', 'Bodyweight']];
+
+// Skinfold sites for callipers, measured in millimetres on the right side by convention.
+export const SKINFOLDS = [['chest', 'Chest'], ['abdomen', 'Abdomen'], ['thigh', 'Thigh'], ['subscapular', 'Back'], ['triceps', 'Back of arm'], ['suprailiac', 'Above hip'], ['midaxillary', 'Under armpit']];

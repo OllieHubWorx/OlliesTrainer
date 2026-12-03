@@ -406,3 +406,16 @@ export function moveSession(state, i, dir) {
   if (nextId) state.programme.anchor = { index: ss.findIndex(s => s.id === nextId), at: new Date().toISOString() };
   return true;
 }
+
+// Body fat estimate from callipers, using the Jackson and Pollock formulas for men and the Siri equation.
+// Only when every site the formula needs was measured on the same day. Always shown as an estimate.
+export function bodyFatEstimate(m, age) {
+  if (!m || !(age > 0)) return null;
+  const sf = k => +m['sf_' + k];
+  const seven = ['chest', 'abdomen', 'thigh', 'subscapular', 'triceps', 'suprailiac', 'midaxillary'], three = ['chest', 'abdomen', 'thigh'];
+  let bd, method;
+  if (seven.every(k => sf(k) > 0)) { const S = seven.reduce((n, k) => n + sf(k), 0); bd = 1.112 - 0.00043499 * S + 0.00000055 * S * S - 0.00028826 * age; method = '7 site'; }
+  else if (three.every(k => sf(k) > 0)) { const S = three.reduce((n, k) => n + sf(k), 0); bd = 1.10938 - 0.0008267 * S + 0.0000016 * S * S - 0.0002574 * age; method = '3 site'; }
+  else return null;
+  return { pct: Math.round((495 / bd - 450) * 10) / 10, method };
+}

@@ -1,5 +1,5 @@
 // Offline shell. Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'ot-0.6.0';
+const VERSION = 'ot-0.6.1';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/logic.js', 'js/store.js', 'js/data.js', 'js/voice.js', 'js/body.js', 'js/photos.js', 'manifest.webmanifest',
   'icons/wordmark.png', 'icons/logo-full.webp', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png', 'favicon.ico'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

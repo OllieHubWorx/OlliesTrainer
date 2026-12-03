@@ -59,6 +59,10 @@ Changes today's session only. In order:
 - Insights need at least 3 sessions in each group being compared, and always say how many sessions they rest on. They describe patterns and never claim a cause.
 - Prompts: weekly every 7 days, measurements every 28 days, evening walk question after 6pm on a day with nothing logged. Each can be switched off.
 
+## Measurements
+- Tape lengths are stored in cm and shown in cm or inches.
+- Callipers are stored in mm. Body fat is estimated with the Jackson and Pollock 3 or 7 site formula for men and the Siri equation, only when every site that formula needs was measured that day. It is always labelled as an estimate. A figure you enter yourself is shown as your own.
+
 ## Left and right
 When logged separately, the set's reps are the weaker side. Progression and bests use that number.
 

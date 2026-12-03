@@ -289,3 +289,12 @@ test('moving a session keeps the next session the same', () => {
   assert.equal(s.programme.sessions[1].id, 's3'); assert.equal(L.nextSessionIndex(s), 1);
   assert.equal(L.moveSession(s, 0, -1), false);
 });
+
+test('calliper body fat estimate needs the full set of sites for a formula', () => {
+  assert.equal(L.bodyFatEstimate({ sf_subscapular: 12 }, 39), null, 'a single back reading is stored but not turned into a percentage');
+  const three = L.bodyFatEstimate({ sf_chest: 15, sf_abdomen: 25, sf_thigh: 20 }, 39);
+  assert.equal(three.method, '3 site'); assert.equal(three.pct, 19);
+  const seven = L.bodyFatEstimate({ sf_chest: 10, sf_abdomen: 20, sf_thigh: 15, sf_subscapular: 12, sf_triceps: 10, sf_suprailiac: 14, sf_midaxillary: 11 }, 39);
+  assert.equal(seven.method, '7 site'); assert.ok(seven.pct > 10 && seven.pct < 20);
+  assert.equal(L.bodyFatEstimate({ sf_chest: 15, sf_abdomen: 25, sf_thigh: 20 }, null), null);
+});

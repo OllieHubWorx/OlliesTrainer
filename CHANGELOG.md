@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1, 3 December 2026
+- Tape measurements in cm or inches. Stored in cm, switch any time without losing typed values.
+- Calliper skinfolds in mm for 7 sites, including the back. A body fat estimate appears only when chest, abdomen and thigh, or all 7 sites, are measured on the same day. You can also record your own body fat figure.
+
 ## 0.6.0, 3 December 2026
 - Today shows the session's exercises with your last top set, plus Done it already and Pick another.
 - Done it already marks a session as done without logging sets, today, yesterday or 2 days ago, and moves the cycle on. It can be undone.

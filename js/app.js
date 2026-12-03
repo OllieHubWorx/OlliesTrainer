@@ -1,7 +1,7 @@
 import * as L from './logic.js';
 import * as Store from './store.js';
 import { parse, parseAdapt } from './voice.js';
-import { EXERCISES, EQUIPMENT, RESET_ORDER, ACTIVITY_TYPES, BODY_AREAS, SIDES, STATUSES, TOLERANCES, LOAD_LABEL, MUSCLES, MUSCLE_ORDER, PRIORITY_LEVELS, VIDEOS, VIDEO_CHECKED, LOADS } from './data.js';
+import { EXERCISES, EQUIPMENT, RESET_ORDER, ACTIVITY_TYPES, BODY_AREAS, SIDES, STATUSES, TOLERANCES, LOAD_LABEL, MUSCLES, MUSCLE_ORDER, PRIORITY_LEVELS, VIDEOS, VIDEO_CHECKED, LOADS, SKINFOLDS } from './data.js';
 import { muscleFigure, injuryFigure } from './body.js';
 import * as Photos from './photos.js';
 
@@ -368,11 +368,21 @@ function progressView() {
 }
 
 const MEASURES = [['waist', 'Waist'], ['chest', 'Chest'], ['arm', 'Upper arm'], ['thigh', 'Thigh']];
+// Lengths are always stored in cm. Inches are only for entry and display.
+const LU = () => S.settings.lengthUnit === 'in' ? 'in' : 'cm';
+const toUnit = cm => LU() === 'in' ? Math.round(cm / 2.54 * 10) / 10 : Math.round(cm * 10) / 10;
+const fromUnit = v => LU() === 'in' ? Math.round(v * 2.54 * 10) / 10 : v;
+const ageNum = () => { const m = String(S.profile.age || '').match(/\d+/); return m ? +m[0] : null; };
 function measureCard() {
   const ms = [...S.measurements].sort((a, b) => a.date.localeCompare(b.date));
-  const rowsHtml = MEASURES.map(([k, l]) => { const v = ms.filter(x => x[k] != null); if (!v.length) return ''; const last = v[v.length - 1], first = v[0], d = Math.round((last[k] - first[k]) * 10) / 10;
-    return `<div class="mrow"><span>${l}</span><b>${+last[k]} cm</b><span class="small muted">${v.length > 1 ? `${d > 0 ? '+' : ''}${d} since ${short(first.date)}` : short(last.date)}</span></div>`; }).join('');
-  return `<div class="card"><p class="eyebrow">Measurements</p>${rowsHtml || '<p class="muted">None yet. Waist, chest, upper arm and thigh, taken every 4 weeks or so.</p>'}<button class="btn ghost" data-a="monthly">Add measurements and photos</button></div>`;
+  const row = (k, l, conv, unit) => { const v = ms.filter(x => x[k] != null); if (!v.length) return ''; const last = v[v.length - 1], first = v[0], d = Math.round((conv(last[k]) - conv(first[k])) * 10) / 10;
+    return `<div class="mrow"><span>${l}</span><b>${conv(+last[k])} ${unit}</b><span class="small muted">${v.length > 1 ? `${d > 0 ? '+' : ''}${d} since ${short(first.date)}` : short(last.date)}</span></div>`; };
+  const sizes = MEASURES.map(([k, l]) => row(k, l, toUnit, LU())).join(''), folds = SKINFOLDS.map(([k, l]) => row('sf_' + k, l, v => +v, 'mm')).join('');
+  const bfs = ms.map(m => ({ date: m.date, own: m.bf, est: L.bodyFatEstimate(m, ageNum()) })).filter(x => x.own != null || x.est), lastBf = bfs[bfs.length - 1];
+  return `<div class="card"><p class="eyebrow">Measurements</p>${sizes || '<p class="muted">None yet. Waist, chest, upper arm and thigh, taken every 4 weeks or so.</p>'}
+    ${folds ? `<p class="eyebrow">Skinfolds</p>${folds}` : ''}
+    ${lastBf ? `<div class="mrow"><span>Body fat</span><b>${lastBf.own != null ? `${+lastBf.own}%` : `about ${lastBf.est.pct}%`}</b><span class="small muted">${lastBf.own != null ? 'your own figure' : `estimate, ${lastBf.est.method} calliper formula`}, ${short(lastBf.date)}</span></div>` : ''}
+    <button class="btn ghost" data-a="monthly">Add measurements and photos</button></div>`;
 }
 function photoCard() {
   if (ui.noPhotos) return '<div class="card"><p class="eyebrow">Photos</p><p class="muted">Photo storage is not available in this browser.</p></div>';
@@ -442,7 +452,7 @@ function profileView() {
     ${backs.length ? `<p class="small">Automatic daily snapshots on this device:</p><div class="list">${backs.map(d => `<button class="item" data-a="restoreAsk" data-d="${d}"><b>${fmt(d)}</b><span>Tap to restore</span></button>`).join('')}</div>` : ''}</div>
   ${S.audit.length ? `<details><summary>Change history</summary>${S.audit.slice(0, 20).map(a => `<p class="small muted">${new Date(a.at).toLocaleString('en-GB', { timeZone: L.TZ })}: ${esc(a.what)}</p>`).join('')}</details>` : ''}
   <div class="card"><button class="btn danger" data-a="wipeAsk">Delete all data on this device</button></div>
-  <p class="small muted">Version 0.6. No account, no server, no AI. Nothing leaves this phone.</p>`;
+  <p class="small muted">Version 0.6.1. No account, no server, no AI. Nothing leaves this phone.</p>`;
 }
 
 /* ---------- actions ---------- */
@@ -591,12 +601,20 @@ const A = {
   monthly() {
     ui.newPhotos = {};
     const last = [...S.measurements].sort((a, b) => a.date.localeCompare(b.date)).pop() || {};
-    openSheet('Progress check in', `<p class="small muted">All optional. Measure at the same time of day, relaxed, tape level.</p><div class="g2f">${MEASURES.map(([k, l]) => field(`${l} (cm)`, k, '', 'number', `inputmode="decimal" step="any" placeholder="${last[k] != null ? 'Last ' + last[k] : ''}"`)).join('')}</div>
+    const lastOf = k => [...S.measurements].filter(m => m[k] != null).sort((a, b) => a.date.localeCompare(b.date)).pop()?.[k];
+    openSheet('Progress check in', `<p class="small muted">All optional. Fill in only what you measured today.</p>
+      <div class="seg" role="group" aria-label="Tape unit"><button data-a="lengthUnit" data-k="cm" aria-pressed="${LU() === 'cm'}">cm</button><button data-a="lengthUnit" data-k="in" aria-pressed="${LU() === 'in'}">inches</button></div>
+      <p class="eyebrow">Tape</p><p class="small muted">Same time of day, relaxed, tape level.</p><div class="g2f">${MEASURES.map(([k, l]) => { const v = lastOf(k); return field(`${l} (${LU()})`, k, '', 'number', `inputmode="decimal" step="any" placeholder="${v != null ? 'Last ' + toUnit(v) : ''}"`); }).join('')}</div>
+      <details ${S.measurements.some(m => Object.keys(m).some(k => k.startsWith('sf_'))) ? 'open' : ''}><summary>Callipers (mm)</summary><p class="small muted">Right side, pinch twice and use the average. Back means just below the shoulder blade. A body fat estimate needs chest, abdomen and thigh, or all 7 sites.</p>
+      <div class="g2f">${SKINFOLDS.map(([k, l]) => { const v = lastOf('sf_' + k); return field(`${l} (mm)`, 'sf_' + k, '', 'number', `inputmode="decimal" step="any" placeholder="${v != null ? 'Last ' + v : ''}"`); }).join('')}</div>
+      ${field('Body fat %, if your callipers or scales gave one', 'bf', '', 'number', 'inputmode="decimal" step="any"')}</details>
       <p class="eyebrow">Photos</p><p class="small muted">Same spot, light and pose each time makes comparisons fair.</p><div class="photopick">${[['front', 'Front'], ['side', 'Side'], ['back', 'Back']].map(([k, l]) => `<label class="btn ghost filebtn" id="pp-${k}">${l}<input type="file" accept="image/*" data-c="photoPick" data-k="${k}" hidden></label>`).join('')}</div>`, [{ label: 'Save', a: 'saveMonthly' }]);
   },
   async saveMonthly() {
     const f = form(), rec = { date: today() }; let any = false;
-    for (const [k] of MEASURES) { const v = num(f[k]); if (v != null) { if (!(v > 10 && v < 250)) return toast('Check the measurements are in cm'); rec[k] = v; any = true; } }
+    for (const [k] of MEASURES) { let v = num(f[k]); if (v != null) { v = fromUnit(v); if (!(v > 10 && v < 250)) return toast(`Check the measurements are in ${LU() === 'in' ? 'inches' : 'cm'}`); rec[k] = v; any = true; } }
+    for (const [k] of SKINFOLDS) { const v = num(f['sf_' + k]); if (v != null) { if (!(v >= 1 && v <= 80)) return toast('Calliper readings should be in mm, between 1 and 80'); rec['sf_' + k] = v; any = true; } }
+    { const v = num(f.bf); if (v != null) { if (!(v >= 2 && v <= 60)) return toast('Body fat should be a percentage between 2 and 60'); rec.bf = v; any = true; } }
     if (any) S.measurements.push(rec);
     const poses = Object.keys(ui.newPhotos);
     try { for (const k of poses) await Photos.addPhoto({ id: L.uid(), date: today(), pose: k, blob: ui.newPhotos[k] }); }
@@ -618,6 +636,16 @@ const A = {
   openSession(d) { ui.sessionId = d.id; render(); },
   openEx(d) { if (ui.tab !== 'train') { ui.from = ui.tab; ui.tab = 'train'; } ui.exId = d.id; render(); },
   closeSheet,
+  lengthUnit(d) {
+    const old = LU(), f = form(), photos = ui.newPhotos;
+    if (old === d.k) return;
+    S.settings.lengthUnit = d.k; Store.save(S); A.monthly(); ui.newPhotos = photos;
+    // Put back anything already typed, converting tape values to the new unit.
+    for (const [k, v] of Object.entries(f)) { const el = $sheet.querySelector(`[name="${k}"]`); if (!el || v === '') continue;
+      const isTape = MEASURES.some(m => m[0] === k), n = num(v);
+      el.value = isTape && n != null ? toUnit(old === 'in' ? n * 2.54 : n) : v; }
+    for (const k of Object.keys(photos)) { const lab = document.getElementById('pp-' + k); if (lab) { lab.firstChild.textContent = `${k[0].toUpperCase() + k.slice(1)} added ✓`; lab.classList.add('on'); } }
+  },
   videoWrong(d) { (S.exercises[d.id] ||= {}).videoHidden = true; ui.keepScroll = true; commit(); toast('Hidden. Add your own link below if you have one.'); },
   videoRestore(d) { if (S.exercises[d.id]) delete S.exercises[d.id].videoHidden; ui.keepScroll = true; commit(); },
   doneAsk(d) {
