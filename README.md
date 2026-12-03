@@ -21,5 +21,8 @@ Bump `VERSION` in `sw.js` on every release so installed phones fetch the new fil
 ## Install on iPhone
 Open the site in Safari, tap Share, then Add to Home Screen.
 
+## Trainer updates
+See `TRAINER_UPDATES.md`.
+
 ## Data
 Everything is stored on the device in `localStorage`. Use Profile, Data and backups to export a backup file or restore one. Personal details are never kept in this repository. See `ARCHITECTURE.md`.

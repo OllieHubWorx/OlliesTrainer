@@ -201,3 +201,16 @@ textarea{resize:vertical}
 .set.sides .n{grid-area:n}.set.sides .tick{grid-area:t}.set.sides .bwl,.set.sides .step:not(.l):not(.r){grid-area:w}
 .set.sides .step.l{grid-area:l}.set.sides .step.r{grid-area:r}
 @media (max-width:380px){.stats b{font-size:22px}.brow{grid-template-columns:1fr 50px 30px;font-size:14px}.g2f{grid-template-columns:1fr}}
+
+/* today plan and welcome back */
+.plan{list-style:none;padding:0;margin:12px 0 6px;display:grid;gap:6px}
+.plan li{display:flex;justify-content:space-between;gap:10px;font-size:15px;border-bottom:1px solid var(--line);padding:6px 0}
+.plan li span:last-child{text-align:right;font-size:13px;flex:none;max-width:55%}
+.welcome{background:var(--tint-lime);border-radius:var(--r);padding:14px 16px;margin:6px 0 14px}.welcome .eyebrow{margin-top:0}.welcome p{margin:6px 0}
+.hero .row .btn{flex:1;font-size:15px}
+.vid{flex-direction:column;align-items:flex-start;gap:2px;text-align:left}.vid span{font-size:13px;font-weight:500;color:var(--mute)}
+.link.inl{padding:0;min-height:0;display:inline;font-size:inherit}
+.erow{display:grid;grid-template-columns:20px 1fr 1fr auto;gap:8px;align-items:end}.erow .n{padding-bottom:16px;color:var(--mute);font-weight:700}.erow .check{min-height:48px}
+.mono{font:13px/1.4 ui-monospace,Menlo,monospace}
+.chip[disabled]{opacity:.35}
+@media (max-width:380px){.plan li{flex-direction:column;gap:0}.plan li span:last-child{text-align:left;max-width:none}.erow{grid-template-columns:16px 1fr 1fr}.erow .check{grid-column:2/4;min-height:36px}}

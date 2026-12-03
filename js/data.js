@@ -56,7 +56,7 @@ export const DEFAULT_PROGRAMME = [
   { id: 's6', name: 'Legs B', items: [it('bw-squat', [2, 2], [15, 15]), it('ham-curl', [3, 3], [12, 15]), it('bss', [2, 3], [8, 8]), it('calf-raise', [2, 2], [15, 15]), it('bird-dog', [2, 2], [6, 6], 'Only if comfortable')] }
 ];
 
-export const RESET_ORDER = ['bw-squat', 'bench', 'db-press', 'sa-pulldown', 'cs-row', 'ham-curl', 'hammer-curl'];
+export const RESET_ORDER = ['bw-squat', 'bench', 'db-press', 'sa-pulldown', 'cs-row', 'reverse-fly', 'ham-curl', 'hammer-curl'];
 
 export const ACTIVITY_TYPES = [
   ['walk', 'Walking', 'light'], ['cycle-in', 'Indoor cycling', 'cardio'], ['cycle-out', 'Outdoor cycling', 'cardio'],
@@ -94,3 +94,27 @@ export const MUSCLES = {
 };
 export const MUSCLE_ORDER = Object.keys(MUSCLES);
 export const PRIORITY_LEVELS = [['', 'Not set'], ['very-high', 'Very high'], ['high', 'High'], ['medium-high', 'Medium high'], ['medium', 'Medium'], ['maintain', 'Maintain']];
+
+// Demonstration videos. Each title and channel was confirmed with YouTube's own record on 3 December 2026.
+// They were not watched frame by frame, so the app says so and lets the user flag a mismatch or add their own link.
+const yt = (id, title, source, note = '') => ({ url: `https://www.youtube.com/watch?v=${id}`, title, source, note });
+export const VIDEO_CHECKED = '2026-12-03';
+export const VIDEOS = {
+  'bench': yt('CjHIKDQ4RQo', 'How To Do A Barbell Bench Press Correctly', 'PureGym'),
+  'db-press': yt('WLTU1j7Ur8M', 'Dumbbell Bench Press: Form, Muscles Worked, and Benefits', 'BarBend'),
+  'db-shoulder': yt('SjFAL9nLKnw', 'How to do the Seated Shoulder Press', 'Max Euceda', 'The video uses a bench at about 60 degrees. Follow the angle in your own cues.'),
+  'tri-pushdown': yt('9is5WxWZoSo', 'Standing Cable Tricep Pushdown with V Bar', 'Live Lean TV', 'A V bar and a triangle bar are the same attachment.'),
+  'sa-pulldown': yt('LPahgWM7eUU', 'How To Do Single Lat Pulldowns', 'PureGym'),
+  'cs-row': yt('ro2vfHfD0DQ', 'How To Do A Chest Supported Dumbbell Row Correctly', 'Jack Hanrahan Fitness'),
+  'reverse-fly': yt('IaPphp40p64', 'How To: Standing Cable Reverse Fly', 'Live Lean TV'),
+  'hammer-curl': yt('B4RznoFvTl4', 'How To Do Hammer Curls', 'PureGym'),
+  'db-curl': yt('lDKwWXnzxDY', 'How To Do Dumbbell Bicep Curl', 'OriGym'),
+  'shrug': yt('pKJtAOoTuoE', 'DB Shrugs (Exercise Library)', 'Horton Barbell', 'Keep the weight light and avoid neck tension.'),
+  'bw-squat': yt('LLyhvvdcLB8', 'Bodyweight Squats (Exercise Library)', 'Horton Barbell', 'Go only as deep as feels comfortable.'),
+  'ham-curl': yt('SbSNUXPRkc8', 'How To Do A Lying Leg Curl (Prone Leg Curl)', 'PureGym', 'This is the lying version. A seated machine sets up differently.'),
+  'leg-ext': yt('4ZDm5EbiFI8', 'How To Do A Leg Extension', 'PureGym'),
+  'calf-raise': yt('Zep-wKHWkNM', 'How To Do Calf Raises', 'PureGym', 'Shown on both legs. Your plan may use single leg raises.'),
+  'bss': yt('_ggvauveEuk', 'How to Do Bulgarian Split Squats', 'All Strength Training'),
+  'bird-dog': yt('LaLKNS7mxrk', 'Bird Dog Exercise for Beginners', 'Margaret Martin, Physical Therapist')
+};
+export const LOADS = [['barbell', 'Barbell, total weight'], ['dumbbell', 'Dumbbells, weight each'], ['machine', 'Machine'], ['cable', 'Cable'], ['bodyweight', 'Bodyweight']];

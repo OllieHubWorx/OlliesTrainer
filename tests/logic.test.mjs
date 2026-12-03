@@ -107,7 +107,8 @@ test('reset session is light, familiar and skips paused exercises', () => {
   s.exercises['sa-pulldown'] = { tolerance: 'Temporarily paused' };
   const w = L.buildReset(s, RESET_ORDER, EX, settings);
   assert.equal(w.kind, 'reset');
-  assert.deepEqual(w.items.map(i => i.exId), ['bw-squat', 'bench', 'ham-curl']);
+  assert.deepEqual(w.items.map(i => i.exId), ['bw-squat', 'bench', 'ham-curl', 'cs-row']);
+  assert.equal(w.items[3].sets[0].w, null, 'unfamiliar fill-ins start unloaded');
   assert.equal(w.items[1].sets[0].w, 32.5);
 });
 
@@ -257,4 +258,34 @@ test('rehab status counts today and the last 7 days', () => {
   s.rehabLog = [{ id: 'a', date: '2026-12-02' }, { id: 'a', date: '2026-11-30' }, { id: 'a', date: '2026-11-20' }];
   const r = L.rehabStatus(s, '2026-12-02');
   assert.equal(r.length, 1); assert.equal(r[0].today, true); assert.equal(r[0].week, 2);
+});
+
+test('reset works with no history by using reference weights and basic movements', () => {
+  const s = fresh(); s.exercises.bench = { reference: 60 };
+  const w = L.buildReset(s, RESET_ORDER, EX, settings);
+  assert.ok(w.items.length >= 3);
+  assert.equal(w.items.find(i => i.exId === 'bench').sets[0].w, 32.5);
+});
+
+test('marking a session done moves the cycle on and counts as a lifting day', () => {
+  const s = fresh(); s.programme.anchor = { index: 0, at: '2026-12-01T00:00:00.000Z' };
+  const w = L.markDone(s, 0, '2026-12-02', '2026-12-02T20:00:00.000Z');
+  assert.equal(L.nextSessionIndex(s), 1); assert.ok(L.liftDates(s).has('2026-12-02'));
+  assert.equal(L.recommend(s, '2026-12-02').type, 'done');
+  assert.equal(w.prevAnchor.index, 0);
+  assert.equal(L.personalBests(s, EX).length, 0, 'no sets, so no bests');
+});
+
+test('2 days away offers the welcome back session', () => {
+  const s = fresh(); s.programme.anchor = { index: 0, at: '2026-11-01T00:00:00.000Z' };
+  s.workouts.push(wk('2026-12-01', 's1', [{ exId: 'bench', sets: sets(60, 8) }]));
+  assert.equal(L.recommend(s, '2026-12-03').offerReset, true);
+  assert.equal(L.recommend(s, '2026-12-03').away, 2);
+});
+
+test('moving a session keeps the next session the same', () => {
+  const s = fresh(); s.programme.anchor = { index: 2, at: '2026-12-01T00:00:00.000Z' };
+  L.moveSession(s, 2, -1);
+  assert.equal(s.programme.sessions[1].id, 's3'); assert.equal(L.nextSessionIndex(s), 1);
+  assert.equal(L.moveSession(s, 0, -1), false);
 });

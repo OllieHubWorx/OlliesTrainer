@@ -18,7 +18,8 @@ export function diffDays(a, b) {
 }
 
 const doneSets = item => (item.sets || []).filter(s => s.done);
-export const hasWork = w => (w.items || []).some(i => doneSets(i).length > 0);
+// A session counts when it has a completed set, or when it was marked as done without logging the sets.
+export const hasWork = w => !!w.quick || (w.items || []).some(i => doneSets(i).length > 0);
 
 export function liftDates(state) {
   return new Set(state.workouts.filter(hasWork).map(w => w.date));
@@ -59,7 +60,7 @@ export function recommend(state, today) {
   if (streak >= 5) return { type: 'recovery', sessionIndex: idx, reason: `You have lifted ${streak} days in a row, so a recovery day makes sense.` };
   const away = daysSinceLastLift(state, today);
   if (away !== null && away >= 5) return { type: 'comeback', sessionIndex: idx, reason: `It has been ${away} days since you last lifted, so ease back in.` };
-  if (away !== null && away >= 3) return { type: 'session', sessionIndex: idx, offerReset: true, reason: `Next in your rolling cycle. ${away} days off, so a reset is there if you want it.` };
+  if (away !== null && away >= 2) return { type: 'session', sessionIndex: idx, offerReset: true, away, reason: 'Next in your rolling cycle.' };
   return { type: 'session', sessionIndex: idx, reason: away === null ? 'First session in your rolling cycle.' : 'Next in your rolling cycle.' };
 }
 
@@ -144,15 +145,23 @@ export function buildReset(state, order, exIndex, settings) {
     const e = exIndex[id]; if (!e || paused(id)) continue;
     const group = grp(e.primary[0]);
     if (seen.has(group)) continue;
-    const last = lastPerformance(state, id);
-    if (!last && e.load !== 'bodyweight') continue; // familiar exercises only
+    const last = lastPerformance(state, id), ref = state.exercises[id]?.reference;
+    const familiar = last || e.load === 'bodyweight' || ref != null || state.exercises[id]?.tolerance === 'Established and comfortable';
+    if (!familiar) continue; // familiar exercises first
     seen.add(group);
-    const w = last ? Math.max(...last.sets.map(s => s.w || 0)) : 0;
+    const w = last ? Math.max(...last.sets.map(s => s.w || 0)) : (ref || 0);
     const inc = settings.increments[e.load] || 2.5;
     const light = w ? Math.max(inc, roundTo(w * 0.55, inc)) : null;
     const reps = last ? Math.max(...last.sets.map(s => s.reps || 0)) : 12;
     items.push({ exId: id, target: { sets: [1, 2], reps: [reps, reps] }, note: '', why: light ? 'About 55% of your usual weight.' : 'Light and easy.', skipped: false, discomfort: null,
       sets: [{ w: light, reps, done: false }, { w: light, reps, done: false }] });
+  }
+  // Too little history: fill with the remaining basic movements, unloaded until the user picks an easy weight.
+  for (const id of order) {
+    if (items.length >= 4) break;
+    const e = exIndex[id]; if (!e || paused(id) || state.exercises[id]?.tolerance === 'Currently testing' || seen.has(grp(e.primary[0]))) continue;
+    seen.add(grp(e.primary[0]));
+    items.push({ exId: id, target: { sets: [1, 2], reps: [12, 12] }, note: '', why: 'No history yet. Pick a weight you know is easy.', skipped: false, discomfort: null, sets: [{ w: null, reps: 12, done: false }, { w: null, reps: 12, done: false }] });
   }
   return { id: uid(), kind: 'reset', sessionId: 'reset', name: 'Reset session', startedAt: new Date().toISOString(), cursor: 0, items };
 }
@@ -377,4 +386,23 @@ export function eveningPrompt(state, today, hour) {
 export function rehabStatus(state, today) {
   return (state.rehab || []).filter(r => r.active).map(r => ({ ...r, today: (state.rehabLog || []).some(l => l.id === r.id && l.date === today),
     week: (state.rehabLog || []).filter(l => l.id === r.id && inWindow(l.date, today, 7)).length }));
+}
+
+// Mark a programme session as done without logging sets, and move the rolling cycle on from it.
+export function markDone(state, sessionIndex, date, nowIso = new Date().toISOString()) {
+  const sess = state.programme.sessions[sessionIndex], n = state.programme.sessions.length;
+  const w = { id: uid(), kind: 'programme', quick: true, sessionId: sess.id, name: sess.name, date, startedAt: nowIso, finishedAt: nowIso, items: [], prevAnchor: state.programme.anchor };
+  state.workouts.push(w);
+  state.programme.anchor = { index: (sessionIndex + 1) % n, at: nowIso };
+  return w;
+}
+
+// Move a session within the rolling cycle, keeping the confirmed position on the same session.
+export function moveSession(state, i, dir) {
+  const ss = state.programme.sessions, j = i + dir;
+  if (j < 0 || j >= ss.length) return false;
+  const nextId = (() => { const k = nextSessionIndex(state); return k == null ? null : ss[k].id; })();
+  [ss[i], ss[j]] = [ss[j], ss[i]];
+  if (nextId) state.programme.anchor = { index: ss.findIndex(s => s.id === nextId), at: new Date().toISOString() };
+  return true;
 }

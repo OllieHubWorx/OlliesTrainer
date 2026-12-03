@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0, 3 December 2026
+- Today shows the session's exercises with your last top set, plus Done it already and Pick another.
+- Done it already marks a session as done without logging sets, today, yesterday or 2 days ago, and moves the cycle on. It can be undone.
+- After 2 days away, Today offers a short full body session to ease back in. It now works with no history, using reference weights and basic movements, and leaves out anything paused or still being tested.
+- Demonstration videos for all 16 exercises, each title and channel confirmed with YouTube. Each one can be flagged as not matching or replaced with your own link.
+- A ChatGPT prompt you can copy, built from your current sessions and exercises. Pasted replies are read even with code fences and extra text.
+- Trainer updates can now change sets and reps, add, remove or replace exercises, rename sessions, add new exercises, update My Body statuses and supersede older guidance. Anything unmatched is listed as skipped and not applied.
+- Edit the sets of a finished workout from the calendar.
+- Add your own exercises to the library.
+- Rename sessions and move them earlier or later in the cycle.
+
 ## 0.5.0, 2 December 2026
 Phases 3 and 4.
 - Muscle map: an original front and back figure. Tap a muscle to see what it does, its priority, recent sets and which exercises train it. Shown on every exercise too.
