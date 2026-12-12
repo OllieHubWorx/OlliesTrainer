@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0, 12 December 2026
+
+Design polish pass.
+
+- Barlow Condensed (self hosted, SIL Open Font Licence) for titles and every training number: weights, reps, stats and the rest timer.
+- Today: a cycle track showing where you are in the 6 session rotation, headline stats for the session, a numbered plan and a This week strip that opens the calendar week view.
+- Quick actions are now icon tiles.
+- Grouped lists with chevrons replace stacked cards.
+- Workout: numbered set badges, bigger steppers, a pop when you tick a set, and a floating rest timer with a draining bar.
+- Sentence case labels throughout; lime is kept for actions and completed work.
+- Tab bar shows the active tab with a soft pill.
+
 ## 0.6.1, 3 December 2026
 - Tape measurements in cm or inches. Stored in cm, switch any time without losing typed values.
 - Calliper skinfolds in mm for 7 sites, including the back. A body fat estimate appears only when chest, abdomen and thigh, or all 7 sites, are measured on the same day. You can also record your own body fat figure.

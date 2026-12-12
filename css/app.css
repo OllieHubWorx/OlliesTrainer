@@ -214,3 +214,123 @@ textarea{resize:vertical}
 .mono{font:13px/1.4 ui-monospace,Menlo,monospace}
 .chip[disabled]{opacity:.35}
 @media (max-width:380px){.plan li{flex-direction:column;gap:0}.plan li span:last-child{text-align:left;max-width:none}.erow{grid-template-columns:16px 1fr 1fr}.erow .check{grid-column:2/4;min-height:36px}}
+
+/* ================= Design pass, December 2026 =================
+   One bold idea: Barlow Condensed, a scoreboard style face, for titles and every number you train by.
+   Everything else stays quiet: system text, grouped lists, lime only for actions and completed work. */
+@font-face{font-family:"Barlow Condensed";src:url(../fonts/barlow-condensed-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(../fonts/barlow-condensed-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--card2:#252a25;--sep:#2a2f2a;--glow:rgba(184,243,109,.35)}
+:root[data-theme=light]{--card2:#EDEFE9;--sep:#E3E6DE;--glow:rgba(78,138,0,.35)}
+
+/* type */
+h1{font-family:var(--display);font-weight:700;font-size:38px;line-height:1;letter-spacing:.005em;margin:8px 0 10px}
+h1.title{font-size:46px;margin:6px 0 8px}
+h2{font-family:var(--display);font-weight:600;font-size:26px;line-height:1.05;letter-spacing:.005em}
+.eyebrow{text-transform:none;letter-spacing:0;color:var(--mute);font-size:14px;font-weight:600;margin:26px 0 8px}
+.card .eyebrow{margin:0 0 8px}
+.top img{height:30px}
+
+/* hero */
+.hero{padding:6px 0 2px}
+.cycle{display:flex;align-items:center;gap:12px;margin:6px 0 2px;font-size:14px;font-weight:600;color:var(--lime-t)}
+.cycle .segs{display:flex;gap:4px;flex:1;max-width:150px}
+.cycle .segs i{flex:1;height:5px;border-radius:3px;background:var(--track)}
+.cycle .segs i.cur{background:var(--lime)}
+.hstats{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0 4px;padding:12px 0;border-top:1px solid var(--sep);border-bottom:1px solid var(--sep)}
+.hstats div{display:grid;gap:2px}.hstats div+div{padding-left:14px;border-left:1px solid var(--sep)}
+.hstats b{font-family:var(--display);font-weight:600;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.hstats span,.stats span{font-size:13px;color:var(--mute)}
+.plan{counter-reset:ex;margin:10px 0 8px;gap:0}
+.plan li{counter-increment:ex;display:grid;grid-template-columns:22px 1fr auto;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px solid var(--sep);font-size:16px}
+.plan li:last-child{border-bottom:0}
+.plan li::before{content:counter(ex);font-family:var(--display);font-weight:600;font-size:18px;color:var(--mute)}
+.plan li span:last-child{font-size:13px;max-width:none}
+.welcome{background:var(--card);box-shadow:inset 0 0 0 1px var(--glow);border-radius:20px;padding:16px 18px;margin:4px 0 6px}
+.welcome h2{margin:0 0 6px}.welcome p{color:var(--mute);margin:0 0 4px}
+.hero .row{margin-top:2px}
+
+/* week strip */
+.week{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:20px;padding:14px 16px;margin:14px 0 0}
+.wkh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+.wkh b{font-size:16px}.wkh span{font-size:13px;color:var(--mute)}
+.wkd{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;gap:4px}
+.wkd span{display:grid;justify-items:center;gap:7px}
+.wkd em{font-style:normal;font-size:12px;font-weight:600;color:var(--mute)}
+.wkd i{width:12px;height:12px;border-radius:50%;background:var(--track)}
+.wkd i.lift{background:var(--lime)}.wkd i.act{background:none;box-shadow:inset 0 0 0 2.5px var(--ink)}.wkd i.rest{background:none;box-shadow:inset 0 0 0 1.5px var(--mute)}
+.wkd .fut i{opacity:.45}.wkd .tod em{color:var(--ink)}
+.wkd .tod i{outline:2px solid var(--mute);outline-offset:3px}
+
+/* quick actions as icon tiles */
+.quick{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.quick button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:78px;border-radius:18px;font-size:13px;font-weight:600;line-height:1.2;padding:10px 6px;text-align:center}
+.quick button svg{color:var(--lime-t)}
+
+/* buttons and chips */
+.btn{border-radius:14px;min-height:52px;font-size:17px}
+.btn.big{font-family:var(--display);font-size:25px;font-weight:700;letter-spacing:.01em;min-height:62px;border-radius:18px}
+.btn.ghost{background:var(--card);border:0;font-weight:600}
+:root[data-theme=light] .btn.ghost{box-shadow:inset 0 0 0 1px var(--sep)}
+.btn.danger{background:var(--card)}
+.chip{background:var(--card2);border:0;font-size:14px}
+.chip.on{background:var(--lime);color:#101210}
+.chip.warnc{background:var(--tint-warn);color:var(--warn)}
+
+/* grouped lists */
+.list{gap:0;background:var(--card);border-radius:18px;overflow:hidden}
+.list>.item{background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--sep);padding:14px 16px;min-height:58px;box-shadow:none}
+.list>.item:last-child{border-bottom:0}
+.list>button.item{position:relative;padding-right:40px}
+.list>button.item::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border-top:2px solid var(--mute);border-right:2px solid var(--mute);transform:translateY(-50%) rotate(45deg);opacity:.7}
+.list>.item.next{box-shadow:inset 3px 0 0 var(--lime)}
+.list>.item b{font-size:16px}
+.card .list,.panel .list{background:var(--card2)}
+.card>.list{margin:8px 0}
+:root[data-theme=light] .list{box-shadow:inset 0 0 0 1px var(--sep)}
+:root[data-theme=light] .list>.item{box-shadow:none}
+.card{border-radius:20px;padding:16px}
+.alert{border-radius:16px}
+
+/* tab bar */
+.tabs button svg{padding:3px 14px;border-radius:12px;box-sizing:content-box;transition:background .15s}
+.tabs button.on svg{background:var(--tint-lime)}
+.tabs button{gap:3px;font-weight:500}
+
+/* active workout */
+.wk h1{font-size:36px;margin-top:4px}
+.dots button{height:5px}
+.set{background:var(--card);border-radius:18px;padding:8px;gap:8px}
+.set .n{width:28px;height:28px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:16px;color:var(--mute)}
+.step{background:var(--card2);border-radius:14px}
+.step input{font-family:var(--display);font-weight:600;font-size:27px;font-variant-numeric:tabular-nums}
+.step input::placeholder{font-family:-apple-system,system-ui,sans-serif;font-size:14px;font-weight:500;color:var(--mute)}
+.tick{width:50px;height:50px;border-radius:50%;border:2px solid var(--edge2)}
+.set.done{opacity:1;background:var(--tint-lime)}
+.set.done .step{background:transparent}.set.done .step button{visibility:hidden}
+.set.pop .tick{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.7)}100%{transform:scale(1)}}
+.why{font-size:14px}
+.restbar{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);border:0;border-radius:22px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px var(--sep);padding:10px 12px 12px 18px;overflow:hidden;grid-template-columns:auto 1fr auto auto;gap:10px}
+.restbar.on{display:grid;align-items:center}
+.restbar .rl{font-size:14px;font-weight:600;color:var(--mute)}
+#restT{font-family:var(--display);font-size:38px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#restP{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--lime);transform-origin:left;transition:transform .5s linear}
+.restbar .link{font-size:16px}
+
+/* numbers elsewhere */
+.stats b{font-family:var(--display);font-weight:600;font-size:36px;line-height:1}
+.stat{font-family:var(--display);font-weight:700;font-size:42px;line-height:1.05}
+.stat span{font-family:-apple-system,system-ui,sans-serif;font-weight:400}
+.mrow b{font-family:var(--display);font-weight:600;font-size:22px}
+.brow>b{font-family:var(--display);font-weight:600;font-size:20px}
+.bars b{font-family:var(--display);font-size:18px}
+.calh b{font-family:var(--display);font-weight:600;font-size:22px}
+.cal button b{font-family:var(--display);font-size:18px;font-weight:600}
+
+/* sheets */
+.panel{border-radius:28px 28px 0 0;padding-top:12px}
+.panel h2{font-size:30px;margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){#restP{transition:none}}
+@media (min-width:600px){.restbar{left:50%;right:auto;width:min(480px,92vw);transform:translateX(-50%)}h1.title{font-size:52px}}
+@media (max-width:380px){h1{font-size:32px}h1.title{font-size:38px}.hstats b{font-size:26px}.quick button{min-height:70px;font-size:12px}.step input{font-size:23px}#restT{font-size:32px}}

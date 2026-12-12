@@ -37,3 +37,13 @@ Lime on carbon and carbon on lime both pass WCAG AA for text.
 - Sequential colour only: muscle heat uses one green at rising strength, grey for none. Text never uses the series colour.
 - The body figure is an original design made from simple shapes. It is not copied from any app.
 - Status on the body map uses colour plus a label in the legend and in each spot's name.
+
+
+## Design pass, 0.7
+
+- **Display face:** Barlow Condensed 600 and 700, self hosted in `fonts/`. Used for screen titles, session names and numbers you train by. Body text stays the system font.
+- **Labels:** sentence case, 14px semibold, muted. No all caps.
+- **Lime:** actions, the current cycle segment, lifted days and completed sets only.
+- **Lists:** one grouped container with hairline dividers; tappable rows get a chevron, the next session gets a lime edge.
+- **Rest timer:** floating capsule, big condensed digits, a lime bar that drains to zero.
+- **Motion:** only in reply to an action (set tick pop, rest bar). Respects reduced motion.
