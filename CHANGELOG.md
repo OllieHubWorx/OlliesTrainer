@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1, 12 December 2026
+
+- Updates now arrive on their own: the app checks for a new version when it opens or comes back to the front, skips stale cached files and reloads itself once.
+
 ## 0.7.0, 12 December 2026
 
 Design polish pass.

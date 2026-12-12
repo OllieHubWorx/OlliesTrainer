@@ -957,5 +957,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { St
 
 render();
 document.getElementById('splash')?.remove();
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Pick up new releases: check on launch and whenever the app comes back to the front, then reload once onto the new version.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded && !S.active) { reloaded = true; location.reload(); } });
+}
 window.__ot = { get state() { return S; } }; // read only handle for testing
